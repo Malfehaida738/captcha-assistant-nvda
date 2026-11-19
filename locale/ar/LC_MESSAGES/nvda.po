@@ -1,0 +1,209 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: captchaAssistant 0.4.1\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+msgid "CAPTCHA Assistant"
+msgstr "مساعد الكابتشا"
+
+msgid "Text recognized. Copy with NVDA+Control+Shift+T."
+msgstr "اكتمل التعرف. يمكنك نسخ النتيجة بالاختصار NVDA+Control+Shift+T."
+
+msgid "Recognize navigator object using NVDA built-in Windows OCR"
+msgstr "التعرف على عنصر المتصفح باستخدام التعرف الضوئي المدمج في NVDA وويندوز"
+
+msgid "Recognized text copied."
+msgstr "تم نسخ النص المستخرج."
+
+msgid "Copy last recognized plain text when available"
+msgstr "نسخ آخر نص تم التعرف عليه"
+
+msgid "Cancelled. No image sent."
+msgstr "تم الإلغاء. لم تُرسل صورة."
+
+msgid "Save CAPTCHA Assistant diagnostic report"
+msgstr "حفظ تقرير تشخيص مساعد الكابتشا"
+
+msgid "Copy CAPTCHA Assistant diagnostic report"
+msgstr "نسخ تقرير تشخيص مساعد الكابتشا"
+
+msgid "Object has no screen location. Move the NVDA navigator to the image."
+msgstr "لا يمكن تحديد موقع العنصر. حرّك مؤشر NVDA إلى الصورة."
+
+msgid "No plain text recognition result available to copy."
+msgstr "لا توجد نتيجة نصية متاحة للنسخ."
+
+msgid "Navigator object has no screen location."
+msgstr "العنصر الحالي ليس له موقع على الشاشة."
+
+msgid ""
+"Diagnostic report saved in the add-on folder inside the NVDA configuration."
+msgstr "تم حفظ تقرير التشخيص في مجلد الإضافة داخل إعدادات NVDA."
+
+msgid "Diagnostic report copied to the clipboard."
+msgstr "تم نسخ التقرير إلى الحافظة."
+
+msgid "Local recognition unavailable. Generate a report with NVDA+Shift+D."
+msgstr "تعذّر تشغيل التعرف المحلي. أنشئ تقريراً بالاختصار NVDA+Shift+D."
+
+msgid "No saved API key. Set one with NVDA+Control+Shift+G."
+msgstr "لا يوجد مفتاح محفوظ. أدخل مفتاحاً بالاختصار NVDA+Control+Shift+G."
+
+msgid "Cannot read the saved key. Check the diagnostic report."
+msgstr "تعذّر قراءة المفتاح المحفوظ. راجع تقرير التشخيص."
+
+msgid "Could not prepare the image. Check the diagnostic report."
+msgstr "تعذّر تجهيز الصورة. راجع تقرير التشخيص."
+
+msgid "Could not save the diagnostic report."
+msgstr "تعذّر حفظ التقرير."
+
+msgid "Could not copy the diagnostic report."
+msgstr "تعذّر نسخ التقرير."
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Yes, send"
+msgstr "نعم، إرسال"
+
+msgid "No, cancel"
+msgstr "لا، إلغاء"
+
+msgid "API key saved securely."
+msgstr "تم حفظ المفتاح مشفراً."
+
+msgid "NVDA CAPTCHA Assistant"
+msgstr "مساعد الكابتشا لـ NVDA"
+
+msgid "Empty key not saved."
+msgstr "لم يتم حفظ مفتاح فارغ."
+
+msgid "Could not save the API key."
+msgstr "تعذّر حفظ المفتاح."
+
+msgid "The saved API key was deleted."
+msgstr "تم حذف المفتاح المحفوظ."
+
+msgid "No saved API key was found."
+msgstr "لا يوجد مفتاح محفوظ."
+
+msgid "S&peak the recognized text"
+msgstr "ن&طق النص المستخرج"
+
+msgid "Sp&ell the recognized text character by character"
+msgstr "&تهجئة النص المستخرج حرفاً حرفاً"
+
+msgid "C&opy the result to the clipboard automatically"
+msgstr "نس&خ النتيجة إلى الحافظة تلقائياً"
+
+msgid ""
+"{service} rejected the API key. Set a valid key in the add-on settings."
+msgstr ""
+"رفضت خدمة {service} مفتاح الواجهة. أدخل مفتاحاً صحيحاً من إعدادات الإضافة."
+
+msgid "The {service} request limit was reached. Try again later."
+msgstr "تم بلوغ حد الطلبات في {service}. حاول لاحقاً."
+
+msgid ""
+"The model name or the address was not found by {service}. Check them in the "
+"add-on settings."
+msgstr ""
+"لم تجد خدمة {service} اسم النموذج أو العنوان. تحقق منهما في إعدادات الإضافة."
+
+msgid ""
+"The selected model of {service} may not accept images. Choose a model that "
+"supports images in the add-on settings."
+msgstr ""
+"قد لا يقبل النموذج المختار في {service} الصور. اختر نموذجاً يدعم الصور من "
+"إعدادات الإضافة."
+
+msgid "Could not reach {service}. Check the internet connection."
+msgstr "تعذّر الوصول إلى {service}. تحقق من الاتصال بالإنترنت."
+
+msgid "{service} took too long to respond."
+msgstr "تأخرت خدمة {service} كثيراً في الرد."
+
+msgid "The {service} service reported an error. Try again later."
+msgstr "أبلغت خدمة {service} عن خطأ. حاول لاحقاً."
+
+msgid "{service} declined to process this image."
+msgstr "رفضت خدمة {service} معالجة هذه الصورة."
+
+msgid ""
+"The service address is not valid. Use an https address, or http only for a "
+"service on this computer."
+msgstr ""
+"عنوان الخدمة غير صالح. استخدم عنوان https، أو http فقط لخدمة تعمل على هذا "
+"الحاسوب."
+
+msgid ""
+"The {service} request failed. Save a diagnostic report with NVDA+Shift+D."
+msgstr "فشل طلب {service}. احفظ تقرير التشخيص بالاختصار NVDA+Shift+D."
+
+msgid "Set the API key of the selected cloud service securely (Windows DPAPI)"
+msgstr "إدخال مفتاح الخدمة السحابية المختارة وحفظه مشفراً (Windows DPAPI)"
+
+msgid ""
+"Test the saved API key of the selected cloud service with a text-only "
+"request"
+msgstr "اختبار مفتاح الخدمة السحابية المختارة بطلب نصي فقط"
+
+msgid ""
+"Describe navigator image with the selected cloud service after explicit "
+"consent"
+msgstr "وصف صورة عنصر المتصفح بالخدمة السحابية المختارة بعد موافقة صريحة"
+
+msgid "Set the API key first with NVDA+Control+Shift+G."
+msgstr "أدخل مفتاح الواجهة أولاً بالاختصار NVDA+Control+Shift+G."
+
+msgid "Testing the connection to {service} without sending an image."
+msgstr "جارٍ اختبار الاتصال بخدمة {service} دون إرسال صورة."
+
+msgid "Analyzing the image with {service}."
+msgstr "جارٍ تحليل الصورة بواسطة {service}."
+
+msgid "Connection to {service} successful."
+msgstr "نجح الاتصال بخدمة {service}."
+
+msgid "{service} responded without text."
+msgstr "ردّت خدمة {service} دون نص."
+
+msgid "{service} returned no text."
+msgstr "لم تُرجع خدمة {service} أي نص."
+
+msgid ""
+"Send an image of the selected object to {service}? It may contain personal "
+"information. Default is No."
+msgstr ""
+"هل ترسل صورة العنصر المحدد إلى {service}؟ قد تحتوي على معلومات شخصية. الخيار"
+" الافتراضي هو لا."
+
+msgid "NVDA CAPTCHA Assistant - {service}"
+msgstr "مساعد الكابتشا لـ NVDA - {service}"
+
+msgid "{service} API key (do not share it):"
+msgstr "مفتاح واجهة {service} (لا تشاركه مع أحد):"
+
+msgid "Cloud &service:"
+msgstr "الخدمة ال&سحابية:"
+
+msgid "&Model name:"
+msgstr "اسم ال&نموذج:"
+
+msgid "Service add&ress (OpenAI-compatible only):"
+msgstr "&عنوان الخدمة (للخدمة المتوافقة مع OpenAI فقط):"
+
+msgid "Set API &key of the selected service..."
+msgstr "إدخال م&فتاح الخدمة المختارة..."
+
+msgid "&Delete the saved API key of the selected service"
+msgstr "&حذف مفتاح الخدمة المختارة المحفوظ"
