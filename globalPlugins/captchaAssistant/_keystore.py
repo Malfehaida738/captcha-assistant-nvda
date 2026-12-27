@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
-"""API key storage (one key per provider) protected with Windows DPAPI (no pywin32 needed)."""
+# Copyright (C) 2026 Mohammed Al-Fehaida
+# This file is covered by the GNU General Public License, version 2.
+# See the file COPYING.txt for more details.
+"""API key storage (one key per service slot, see _providers.keySlot) protected with Windows DPAPI (no pywin32 needed)."""
 import ctypes
 import os
 import tempfile
 from ctypes import wintypes
 
-# Extra secret mixed into DPAPI so other programs running as the same Windows
-# user cannot decrypt the key with a plain CryptUnprotectData call.
+# Extra value mixed into DPAPI. DPAPI ties the key to this Windows user; the
+# entropy only stops a generic CryptUnprotectData call from decrypting it. It is
+# not a secret (it is in this source file), so any program running as the same
+# user that reads it can still decrypt the key.
 _ENTROPY = b'NVDA-CAPTCHA-Assistant-key-v1'
 
 
@@ -74,6 +79,16 @@ def _candidates(provider):
     return paths
 
 
+def adoptUnboundKey(oldSlot, newSlot):
+    """Version 0.4.2 and older kept one key for every custom service address.
+    Tie that key to the address that is configured now."""
+    old, new = _keyFile(oldSlot), _keyFile(newSlot)
+    if os.path.isfile(old) and not os.path.isfile(new):
+        os.replace(old, new)
+        return True
+    return False
+
+
 def keyExists(provider):
     """True when a key file exists. Does not decrypt anything."""
     return any(os.path.isfile(p) for p in _candidates(provider))
@@ -94,23 +109,37 @@ def saveKey(provider, key):
 
 
 def loadKey(provider):
-    """Return the stored key. Keys saved by older versions (without entropy) are
-    still readable and are re-saved in the new format."""
+    """Return the stored key. Keys saved by older versions (without entropy, or in
+    the old folder) are still readable; they are re-saved in the current format
+    and place, and the old file is then removed."""
+    current = _keyFile(provider)
     for path in _candidates(provider):
         if not os.path.isfile(path):
             continue
         with open(path, 'rb') as stream:
             raw = stream.read()
         try:
-            return _dpapi(raw, False, _ENTROPY).decode('utf-8')
+            key = _dpapi(raw, False, _ENTROPY).decode('utf-8')
+            upToDate = True
         except OSError:
             key = _dpapi(raw, False, None).decode('utf-8')
-            try:
-                saveKey(provider, key)
-            except Exception:
-                pass
-            return key
+            upToDate = False
+        if not upToDate or path != current:
+            _migrate(provider, key, path, current)
+        return key
     raise FileNotFoundError('No saved API key')
+
+
+def _migrate(provider, key, oldPath, current):
+    try:
+        saveKey(provider, key)
+    except Exception:
+        return  # keep the old file: it is still the only copy
+    if os.path.normcase(os.path.abspath(oldPath)) != os.path.normcase(os.path.abspath(current)):
+        try:
+            os.remove(oldPath)
+        except OSError:
+            pass
 
 
 def deleteKey(provider):

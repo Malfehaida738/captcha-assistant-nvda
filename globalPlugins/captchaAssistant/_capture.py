@@ -1,9 +1,115 @@
 # -*- coding: utf-8 -*-
+# Copyright (C) 2026 Mohammed Al-Fehaida
+# This file is covered by the GNU General Public License, version 2.
+# See the file COPYING.txt for more details.
 """Capture the navigator object's screen rectangle as an in-memory PNG."""
 import struct
 import zlib
 
 MAX_SIDE = 2500
+# Part of the object that must lie inside its window, to allow for borders.
+MIN_VISIBLE = 0.95
+
+
+# An element lower than this that holds no picture is taken for a line of text.
+MIN_PICTURE_HEIGHT = 40
+_MAX_SEARCH = 40
+
+
+def _area(obj):
+    try:
+        x, y, width, height = obj.location
+        return max(width, 0) * max(height, 0)
+    except Exception:
+        return 0
+
+
+def findPicture(obj):
+    """Return (object to capture, whether it is a picture).
+
+    In a web page the navigator is often on the link around a picture, and the
+    rectangle of such a link is only one line of text high. So look for the
+    largest picture inside it, in a limited number of objects."""
+    import controlTypes
+    picture = controlTypes.Role.GRAPHIC
+    if obj.role == picture:
+        return obj, True
+    best = None
+    pending = [obj.firstChild]
+    for _count in range(_MAX_SEARCH):
+        if not pending:
+            break
+        current = pending.pop()
+        if current is None:
+            continue
+        if current.role == picture and _area(current) > (_area(best) if best is not None else 0):
+            best = current
+        pending.append(current.next)
+        pending.append(current.firstChild)
+    return (best, True) if best is not None else (obj, False)
+
+
+class NotVisible(ValueError):
+    """The object is scrolled out of its window, so a capture would show something else."""
+
+
+def screenCurtainActive():
+    """With NVDA's Screen Curtain on, a screenshot is only a black image."""
+    try:
+        from screenCurtain import screenCurtain
+    except ImportError:
+        return False
+    return screenCurtain is not None and bool(screenCurtain.enabled)
+
+
+def ocrHandlesScreenCurtain():
+    """Newer NVDA versions can run Windows OCR behind the Screen Curtain, or
+    explain by themselves why they cannot."""
+    from contentRecog import recogUi
+    return hasattr(recogUi, '_shouldUseWgcCapture')
+
+
+def topWindow(obj):
+    """Handle of the top-level window that holds an NVDA object."""
+    import winUser
+    return winUser.getAncestor(obj.windowHandle, winUser.GA_ROOT)
+
+
+def foregroundWindow():
+    import winUser
+    return winUser.getForegroundWindow()
+
+
+def _windowRect(hwnd):
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL('user32', use_last_error=True)
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetWindowRect.restype = wintypes.BOOL
+    rect = wintypes.RECT()
+    if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def visibleShare(rect, window):
+    """Share (0 to 1) of (x, y, width, height) that lies inside (left, top, right, bottom)."""
+    x, y, width, height = rect
+    left, top, right, bottom = window
+    across = min(x + width, right) - max(x, left)
+    down = min(y + height, bottom) - max(y, top)
+    if across <= 0 or down <= 0:
+        return 0.0
+    return (across * down) / (width * height)
+
+
+def currentRect(obj, hwnd):
+    """Where the object is now. Raises NotVisible when it is not on screen, or
+    ValueError when it has no usable size."""
+    rect = validateRect(obj.location)
+    if visibleShare(rect, _windowRect(hwnd)) < MIN_VISIBLE:
+        raise NotVisible('Object is outside its window')
+    return rect
 
 
 def encodePng(width, height, rgb):
@@ -34,7 +140,9 @@ def bgraToRgb(bgra, width, height):
     return bytes(rgb)
 
 
-def _validate(rect):
+def validateRect(rect):
+    """Return (x, y, width, height) or raise ValueError. Sends and captures nothing,
+    so it can run before the consent dialog."""
     if not rect or len(rect) != 4:
         raise ValueError('Navigator object has no screen rectangle')
     x, y, width, height = (int(v) for v in rect)
@@ -67,7 +175,7 @@ def _viaWx(x, y, width, height):
 
 def capturePng(rect):
     """Return (png_bytes, (width, height)) for a screen rectangle (left, top, width, height)."""
-    x, y, width, height = _validate(rect)
+    x, y, width, height = validateRect(rect)
     try:
         rgb = _viaScreenBitmap(x, y, width, height)
     except Exception:

@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.6.1
+
+- Faster answers from the default Gemini model, by asking for a low thinking level.
+- When the navigator is on a link around a picture, the picture itself is described. A line of text is not sent.
+- A notice every 10 seconds while waiting, and no second request meanwhile. The diagnostic report shows how long an answer took.
+
+## 0.6.0
+
+- New setting: the language of picture descriptions. The default is the language of NVDA.
+
+## 0.5.0
+
+- New command, NVDA+Control+Shift+D, that describes ordinary pictures and opens the description in a window.
+
+## 0.4.3
+
+- Local recognition moved to NVDA+Control+Shift+C, and saving the report has no default shortcut. The old shortcuts blocked NVDA's own commands.
+- Newer default models for Gemini, OpenAI and Claude.
+- The image location is checked again after consent. Nothing is sent if the image is hidden, covered, or behind the Screen Curtain.
+- Each custom server has its own API key, so a key is never sent to a different server.
+- Incomplete answers are no longer read as complete, and error messages are more precise.
+- An invalid service address no longer blocks saving the settings of another service.
+- Messages name the shortcuts the user really has.
+- Arabic add-on name and description, and the license text inside the package.

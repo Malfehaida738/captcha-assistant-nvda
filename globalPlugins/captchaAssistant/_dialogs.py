@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Copyright (C) 2026 Mohammed Al-Fehaida
+# This file is covered by the GNU General Public License, version 2.
+# See the file COPYING.txt for more details.
 """Key entry and consent dialogs. Hotkey-triggered dialogs are modeless so they
 never block NVDA's event loop."""
 import addonHandler
@@ -21,13 +24,14 @@ def _show(dialog):
     gui.mainFrame.postPopup()
 
 
-def showKeyDialog(provider, parent=None, modal=False, onSaved=None):
-    """Ask for the API key of a provider. modal=True is for use inside NVDA Settings."""
+def showKeyDialog(provider, slot, parent=None, modal=False, onSaved=None):
+    """Ask for the API key of a provider and store it under slot.
+    modal=True is for use inside NVDA Settings."""
     global _keyDialog
     import gui
     if _keyDialog is not None:
         try:
-            if getattr(_keyDialog, 'provider', None) == provider:
+            if getattr(_keyDialog, 'slot', None) == slot:
                 _keyDialog.Raise()
                 _keyDialog.field.SetFocus()
                 return
@@ -58,7 +62,7 @@ def showKeyDialog(provider, parent=None, modal=False, onSaved=None):
     dialog.SetSizerAndFit(outer)
     dialog.SetMinSize((420, 160))
     dialog.field = field
-    dialog.provider = provider
+    dialog.slot = slot
     dialog.SetEscapeId(wx.ID_CANCEL)
 
     def close():
@@ -75,12 +79,13 @@ def showKeyDialog(provider, parent=None, modal=False, onSaved=None):
             ui.message(_('Empty key not saved.'))
             return
         try:
-            _keystore.saveKey(provider, key)
+            _keystore.saveKey(slot, key)
         except Exception:
             ui.message(_('Could not save the API key.'))
             return
         close()
-        ui.message(_('API key saved securely.'))
+        # Delayed, so that the focus change does not interrupt it.
+        ui.delayedMessage(_('API key saved securely.'))
         if onSaved:
             onSaved()
 
@@ -136,6 +141,9 @@ def showConsentDialog(service, onYes, onNo):
         global _consentDialog
         if _consentDialog is dialog:
             _consentDialog = None
+        # Hide at once: wx deletes the window only when idle, and it must not
+        # still cover the image when the screenshot is taken.
+        dialog.Hide()
         dialog.Destroy()
 
     def answer(callback):

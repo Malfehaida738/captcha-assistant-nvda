@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: captchaAssistant 0.4.1\n"
+"Project-Id-Version: captchaAssistant 0.6.1\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,11 +11,8 @@ msgstr ""
 msgid "CAPTCHA Assistant"
 msgstr "مساعد الكابتشا"
 
-msgid "Text recognized. Copy with NVDA+Control+Shift+T."
-msgstr "اكتمل التعرف. يمكنك نسخ النتيجة بالاختصار NVDA+Control+Shift+T."
-
 msgid "Recognize navigator object using NVDA built-in Windows OCR"
-msgstr "التعرف على عنصر المتصفح باستخدام التعرف الضوئي المدمج في NVDA وويندوز"
+msgstr "التعرف على العنصر الواقع تحت مؤشر NVDA باستخدام التعرف الضوئي المدمج"
 
 msgid "Recognized text copied."
 msgstr "تم نسخ النص المستخرج."
@@ -47,12 +44,6 @@ msgstr "تم حفظ تقرير التشخيص في مجلد الإضافة دا�
 
 msgid "Diagnostic report copied to the clipboard."
 msgstr "تم نسخ التقرير إلى الحافظة."
-
-msgid "Local recognition unavailable. Generate a report with NVDA+Shift+D."
-msgstr "تعذّر تشغيل التعرف المحلي. أنشئ تقريراً بالاختصار NVDA+Shift+D."
-
-msgid "No saved API key. Set one with NVDA+Control+Shift+G."
-msgstr "لا يوجد مفتاح محفوظ. أدخل مفتاحاً بالاختصار NVDA+Control+Shift+G."
 
 msgid "Cannot read the saved key. Check the diagnostic report."
 msgstr "تعذّر قراءة المفتاح المحفوظ. راجع تقرير التشخيص."
@@ -110,9 +101,6 @@ msgid ""
 msgstr ""
 "رفضت خدمة {service} مفتاح الواجهة. أدخل مفتاحاً صحيحاً من إعدادات الإضافة."
 
-msgid "The {service} request limit was reached. Try again later."
-msgstr "تم بلوغ حد الطلبات في {service}. حاول لاحقاً."
-
 msgid ""
 "The model name or the address was not found by {service}. Check them in the "
 "add-on settings."
@@ -145,10 +133,6 @@ msgstr ""
 "عنوان الخدمة غير صالح. استخدم عنوان https، أو http فقط لخدمة تعمل على هذا "
 "الحاسوب."
 
-msgid ""
-"The {service} request failed. Save a diagnostic report with NVDA+Shift+D."
-msgstr "فشل طلب {service}. احفظ تقرير التشخيص بالاختصار NVDA+Shift+D."
-
 msgid "Set the API key of the selected cloud service securely (Windows DPAPI)"
 msgstr "إدخال مفتاح الخدمة السحابية المختارة وحفظه مشفراً (Windows DPAPI)"
 
@@ -156,14 +140,6 @@ msgid ""
 "Test the saved API key of the selected cloud service with a text-only "
 "request"
 msgstr "اختبار مفتاح الخدمة السحابية المختارة بطلب نصي فقط"
-
-msgid ""
-"Describe navigator image with the selected cloud service after explicit "
-"consent"
-msgstr "وصف صورة عنصر المتصفح بالخدمة السحابية المختارة بعد موافقة صريحة"
-
-msgid "Set the API key first with NVDA+Control+Shift+G."
-msgstr "أدخل مفتاح الواجهة أولاً بالاختصار NVDA+Control+Shift+G."
 
 msgid "Testing the connection to {service} without sending an image."
 msgstr "جارٍ اختبار الاتصال بخدمة {service} دون إرسال صورة."
@@ -207,3 +183,118 @@ msgstr "إدخال م&فتاح الخدمة المختارة..."
 
 msgid "&Delete the saved API key of the selected service"
 msgstr "&حذف مفتاح الخدمة المختارة المحفوظ"
+
+msgid ""
+"The object is too large or has no size. Move the navigator to the image "
+"itself."
+msgstr "العنصر كبير جداً أو ليس له حجم. حرّك مؤشر NVDA إلى الصورة نفسها."
+
+msgid "{service} could not read any text in this image."
+msgstr "لم تتمكن خدمة {service} من قراءة أي نص في هذه الصورة."
+
+msgid "Delete the saved API key of {service}? This cannot be undone."
+msgstr "هل تريد حذف مفتاح {service} المحفوظ؟ لا يمكن التراجع عن ذلك."
+
+msgid "Delete API key"
+msgstr "حذف المفتاح"
+
+msgid "Text recognized. Copy it with {shortcut}."
+msgstr "اكتمل التعرف. يمكنك نسخ النتيجة بالاختصار: {shortcut}."
+
+msgid "No text was recognized. Try the cloud command: {shortcut}."
+msgstr "لم يُتعرَّف على أي نص. جرّب الأمر السحابي بالاختصار: {shortcut}."
+
+msgid "No saved API key. Set one with {shortcut}."
+msgstr "لا يوجد مفتاح محفوظ. أدخل مفتاحاً بالاختصار: {shortcut}."
+
+msgid "a shortcut you assign in Input Gestures"
+msgstr "اختصار تحدده من نافذة إشارات الإدخال"
+
+msgid "Local recognition unavailable. Details are in the diagnostic report."
+msgstr "تعذّر تشغيل التعرف المحلي. التفاصيل في تقرير التشخيص."
+
+msgid "The {service} request failed. Details are in the diagnostic report."
+msgstr "فشل طلب {service}. التفاصيل في تقرير التشخيص."
+
+msgid ""
+"{service} refused the connection before checking the API key. Your key may "
+"still be valid. Try again later or use another service."
+msgstr ""
+"رفضت {service} الاتصال قبل فحص المفتاح، وقد يكون مفتاحك صحيحاً. حاول لاحقاً "
+"أو استخدم خدمة أخرى."
+
+msgid ""
+"The {service} request limit was reached, or the account has no credit left."
+msgstr "تم بلوغ حد الطلبات في {service}، أو نفد رصيد الحساب."
+
+msgid ""
+"The image is too large for {service}. Move the navigator to the image "
+"itself."
+msgstr "الصورة أكبر مما تقبله {service}. حرّك مؤشر NVDA إلى الصورة نفسها."
+
+msgid "The answer of {service} was cut off, so it was not read. Try again."
+msgstr "وصل رد {service} ناقصاً، لذلك لم يُقرأ. حاول مرة أخرى."
+
+msgid ""
+"The security certificate of {service} could not be verified. Check the date "
+"and time of this computer and its internet connection."
+msgstr ""
+"تعذّر التحقق من شهادة أمان {service}. تحقق من تاريخ الحاسوب ووقته ومن اتصال "
+"الإنترنت."
+
+msgid "A recognition result is already open. Press Escape to close it first."
+msgstr "نتيجة التعرف مفتوحة بالفعل. اضغط Escape لإغلاقها أولاً."
+
+msgid ""
+"Screen Curtain is on, so the image cannot be captured. Turn it off and try "
+"again."
+msgstr ""
+"ستارة الشاشة مفعّلة، لذلك لا يمكن التقاط الصورة. أوقفها ثم حاول مرة أخرى."
+
+msgid ""
+"The image is not fully visible on the screen. No image was sent. Move to it "
+"again and retry."
+msgstr ""
+"الصورة غير ظاهرة بالكامل على الشاشة. لم تُرسل صورة. انتقل إليها من جديد ثم "
+"أعد المحاولة."
+
+msgid "Another window is in front of the image. No image was sent. Try again."
+msgstr "توجد نافذة أخرى أمام الصورة. لم تُرسل صورة. حاول مرة أخرى."
+
+msgid "Could not delete the saved API key."
+msgstr "تعذّر حذف المفتاح المحفوظ."
+
+msgid "Image description"
+msgstr "وصف الصورة"
+
+msgid ""
+"Read the text in the navigator image with the selected cloud service after "
+"explicit consent"
+msgstr ""
+"قراءة النص في الصورة الواقعة تحت مؤشر NVDA بالخدمة السحابية المختارة بعد "
+"موافقة صريحة"
+
+msgid ""
+"Describe the navigator image with the selected cloud service after explicit "
+"consent"
+msgstr ""
+"وصف الصورة الواقعة تحت مؤشر NVDA بالخدمة السحابية المختارة بعد موافقة صريحة"
+
+msgid "Describing the image with {service}."
+msgstr "جارٍ وصف الصورة بواسطة {service}."
+
+msgid "Same as NVDA"
+msgstr "نفس لغة NVDA"
+
+msgid "Picture description &language:"
+msgstr "ل&غة وصف الصور:"
+
+msgid ""
+"This is a line of text, not a picture. In a web page, press G to move to a "
+"picture, then try again."
+msgstr ""
+"هذا سطر نص وليس صورة. في صفحات الإنترنت اضغط حرف G للانتقال إلى صورة، ثم "
+"حاول مرة أخرى."
+
+msgid "Still waiting for the answer of {service}."
+msgstr "ما زلنا ننتظر رد {service}."

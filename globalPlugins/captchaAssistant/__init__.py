@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Copyright (C) 2026 Mohammed Al-Fehaida
+# This file is covered by the GNU General Public License, version 2.
+# See the file COPYING.txt for more details.
 """NVDA CAPTCHA Assistant.
 
 Local recognition uses NVDA's built-in Windows OCR. Cloud recognition (Google
@@ -7,6 +10,7 @@ after an explicit consent dialog for each image."""
 import datetime
 import sys
 import threading
+import time
 
 import addonHandler
 import api
@@ -25,17 +29,39 @@ def _errorMessage(kind, service):
     messages = {
         # Translators: Cloud service error messages. {service} is the name of the service.
         'auth': _('{service} rejected the API key. Set a valid key in the add-on settings.'),
-        'quota': _('The {service} request limit was reached. Try again later.'),
+        'refused': _('{service} refused the connection before checking the API key. Your key may still be valid. Try again later or use another service.'),
+        'quota': _('The {service} request limit was reached, or the account has no credit left.'),
         'model': _('The model name or the address was not found by {service}. Check them in the add-on settings.'),
         'novision': _('The selected model of {service} may not accept images. Choose a model that supports images in the add-on settings.'),
+        'toolarge': _('The image is too large for {service}. Move the navigator to the image itself.'),
+        'truncated': _('The answer of {service} was cut off, so it was not read. Try again.'),
+        'certificate': _('The security certificate of {service} could not be verified. Check the date and time of this computer and its internet connection.'),
         'network': _('Could not reach {service}. Check the internet connection.'),
         'timeout': _('{service} took too long to respond.'),
         'server': _('The {service} service reported an error. Try again later.'),
         'blocked': _('{service} declined to process this image.'),
         'url': _('The service address is not valid. Use an https address, or http only for a service on this computer.'),
+        'unreadable': _('{service} could not read any text in this image.'),
     }
-    template = messages.get(kind, _('The {service} request failed. Save a diagnostic report with NVDA+Shift+D.'))
+    template = messages.get(kind, _('The {service} request failed. Details are in the diagnostic report.'))
     return template.format(service=service)
+
+
+def _shortcut(scriptName):
+    """The shortcut the user really has for one of the add-on's commands."""
+    try:
+        import inputCore
+        for commands in inputCore.manager.getAllGestureMappings().values():
+            for info in commands.values():
+                if info.cls is not GlobalPlugin or info.scriptName != scriptName:
+                    continue
+                for identifier in info.gestures:
+                    if identifier.startswith('kb'):
+                        return inputCore.getDisplayTextForGestureIdentifier(identifier)[1]
+    except Exception:
+        log.debugWarning('CAPTCHA Assistant: shortcut lookup failed', exc_info=True)
+    # Translators: Used in place of a shortcut when the user removed it.
+    return _('a shortcut you assign in Input Gestures')
 
 
 def _addonVersion():
@@ -68,12 +94,34 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._ocrToken = 0
         self._ocrAnnounced = True
         self._requestId = 0
+        self._captureTimer = None
+        self._waitTimer = None
+        self._pendingSince = None  # when the running cloud request was sent
+        self._terminated = False
         _settings.register()
         _settings.addPanel()
         self._record('Add-on loaded')
+        try:
+            slot = _providers.keySlot(_providers.COMPATIBLE, _settings.get('baseUrl'))
+            if _keystore.adoptUnboundKey(_providers.COMPATIBLE, slot):
+                self._record('Custom service key tied to its server')
+        except _providers.CloudError:
+            pass  # no valid address yet
+        except OSError as error:
+            self._record('Key update failed', type(error).__name__)
 
     def terminate(self):
+        self._terminated = True
         self._requestId += 1  # ignore any answer that is still on its way
+        if self._captureTimer is not None:
+            # Consent was given but the capture has not started: do not upload
+            # from an add-on that is being disabled or reloaded.
+            try:
+                self._captureTimer.Stop()
+            except Exception:
+                pass
+            self._captureTimer = None
+        self._requestEnded()
         _settings.removePanel()
         _dialogs.closeAll()
         super().terminate()
@@ -129,9 +177,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     self._record('Spelling failed', type(error).__name__)
         else:
             # Never finish silently.
-            ui.message(_('Text recognized. Copy with NVDA+Control+Shift+T.'))
+            self._announceRecognized()
         if _settings.get('copyToClipboard'):
             api.copyToClip(text)
+
+    def _announceRecognized(self):
+        ui.message(_('Text recognized. Copy it with {shortcut}.').format(shortcut=_shortcut('copyRecognized')))
+
+    def _showDescription(self, text, service):
+        """Show a picture description in a window that is read with the arrow keys."""
+        self._ocrToken += 1  # an open OCR result window must not replace this text
+        self.lastText = text
+        self._record('%s description length: %d' % (service, len(text)))
+        if _settings.get('copyToClipboard'):
+            api.copyToClip(text)
+        try:
+            # Translators: Title of the window that shows the description of an image.
+            ui.browseableMessage(text, _('Image description'), closeButton=True, copyButton=True)
+        except Exception as error:
+            self._record('Description window failed', type(error).__name__)
+            ui.message(text)
 
     # ---- local OCR ---------------------------------------------------
 
@@ -146,17 +211,31 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._ocrAnnounced = True
         self._record('OCR result length: %d' % len(text))
         if not text.strip():
+            # Never finish silently.
+            ui.message(_('No text was recognized. Try the cloud command: {shortcut}.').format(
+                shortcut=_shortcut('cloudImage')))
             return
         if _settings.get('copyToClipboard'):
             api.copyToClip(text)
-        ui.message(_('Text recognized. Copy with NVDA+Control+Shift+T.'))
+        self._announceRecognized()
 
     @script(
         # Translators: Description of the local OCR command.
         description=_('Recognize navigator object using NVDA built-in Windows OCR'),
-        gesture='kb:NVDA+shift+c',
+        gesture='kb:NVDA+control+shift+c',
     )
     def script_readCaptcha(self, gesture):
+        try:
+            from contentRecog import recogUi
+            if isinstance(api.getFocusObject(), recogUi.RecogResultNVDAObject):
+                # Keep the current result: NVDA would not start a new one here.
+                ui.message(_('A recognition result is already open. Press Escape to close it first.'))
+                return
+            if _capture.screenCurtainActive() and not _capture.ocrHandlesScreenCurtain():
+                ui.message(_('Screen Curtain is on, so the image cannot be captured. Turn it off and try again.'))
+                return
+        except Exception as error:
+            self._record('Check before recognition failed', type(error).__name__)
         self.lastText = None
         self._ocrToken += 1  # stop listening to an older result window
         token = self._ocrToken
@@ -176,7 +255,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._record('NVDA OCR invoked; awaiting asynchronous callback')
         except Exception as error:
             self._record('Recognition failed', type(error).__name__ + ': ' + str(error))
-            ui.message(_('Local recognition unavailable. Generate a report with NVDA+Shift+D.'))
+            ui.message(_('Local recognition unavailable. Details are in the diagnostic report.'))
 
     @script(
         # Translators: Description of the copy command.
@@ -204,20 +283,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         }
 
     @staticmethod
+    def _slot(setup):
+        return _providers.keySlot(setup['provider'], setup['baseUrl'])
+
+    @staticmethod
     def _keyOptional(setup):
         # An OpenAI-compatible service on this computer may work without a key.
         return setup['provider'] == _providers.COMPATIBLE and _providers.isLocalUrl(setup['baseUrl'])
 
     def _apiKey(self, setup):
         try:
-            return _keystore.loadKey(setup['provider'])
+            return _keystore.loadKey(self._slot(setup))
         except FileNotFoundError:
             if self._keyOptional(setup):
                 return None
             raise
 
     def _keyAvailable(self, setup):
-        return _keystore.keyExists(setup['provider']) or self._keyOptional(setup)
+        return _keystore.keyExists(self._slot(setup)) or self._keyOptional(setup)
 
     @script(
         # Translators: Description of the API key command.
@@ -226,7 +309,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     )
     def script_setApiKey(self, gesture):
         self._record('API key dialog requested')
-        wx.CallAfter(_dialogs.showKeyDialog, _settings.provider())
+        setup = self._cloudSetup()
+        try:
+            slot = self._slot(setup)
+        except _providers.CloudError as error:
+            ui.message(_errorMessage(error.kind, setup['service']))
+            return
+        wx.CallAfter(_dialogs.showKeyDialog, setup['provider'], slot)
 
     @script(
         # Translators: Description of the connection test command.
@@ -238,8 +327,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         service = setup['service']
         try:
             key = self._apiKey(setup)
+        except _providers.CloudError as error:
+            ui.message(_errorMessage(error.kind, service))
+            return
         except FileNotFoundError:
-            ui.message(_('No saved API key. Set one with NVDA+Control+Shift+G.'))
+            ui.message(_('No saved API key. Set one with {shortcut}.').format(shortcut=_shortcut('setApiKey')))
             return
         except Exception as error:
             self._record('Key load failed', type(error).__name__)
@@ -268,84 +360,202 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     @script(
         # Translators: Description of the cloud image command.
-        description=_('Describe navigator image with the selected cloud service after explicit consent'),
+        description=_('Read the text in the navigator image with the selected cloud service after explicit consent'),
         gesture='kb:NVDA+control+shift+a',
     )
     def script_cloudImage(self, gesture):
+        self._offerCloud(describe=False)
+
+    @script(
+        # Translators: Description of the command that describes a picture.
+        description=_('Describe the navigator image with the selected cloud service after explicit consent'),
+        gesture='kb:NVDA+control+shift+d',
+    )
+    def script_describeImage(self, gesture):
+        self._offerCloud(describe=True)
+
+    def _offerCloud(self, describe):
+        """Check everything that can be checked, then ask for consent.
+        describe: True to describe the picture, False to read only its text."""
         setup = self._cloudSetup()
-        if not self._keyAvailable(setup):
-            ui.message(_('Set the API key first with NVDA+Control+Shift+G.'))
+        setup['describe'] = describe
+        if self._pendingSince is not None:
+            # A second request would only cost more and drop the first answer.
+            self._announceWaiting()
             return
         problem = _providers.checkSetup(setup['provider'], setup['model'], setup['baseUrl'])
         if problem:
             # Do not ask for consent when the request could not be sent anyway.
             ui.message(_errorMessage(problem, setup['service']))
             return
+        if not self._keyAvailable(setup):
+            ui.message(_('No saved API key. Set one with {shortcut}.').format(shortcut=_shortcut('setApiKey')))
+            return
+        if _capture.screenCurtainActive():
+            self._reportScreenCurtain()
+            return
         obj = api.getNavigatorObject()
         if not obj or not getattr(obj, 'location', None):
             ui.message(_('Navigator object has no screen location.'))
             return
-        setup['rect'] = tuple(obj.location)
-        self._record('Cloud request offered to %s; navigator rectangle available' % setup['service'])
+        if describe:
+            isPicture = False
+            try:
+                obj, isPicture = _capture.findPicture(obj)
+            except Exception as error:
+                self._record('Picture search failed', type(error).__name__)
+            if not isPicture and obj.location and 0 < obj.location[3] < _capture.MIN_PICTURE_HEIGHT:
+                self._record('Description not offered; a line of text, height %d' % obj.location[3])
+                ui.message(_('This is a line of text, not a picture. In a web page, press G to move to a picture, then try again.'))
+                return
+        setup['obj'] = obj
+        try:
+            # Check the place and size now, so the user is never asked for
+            # consent for an image that could not be captured anyway.
+            setup['window'] = _capture.topWindow(obj)
+            _capture.currentRect(obj, setup['window'])
+        except _capture.NotVisible:
+            self._reportNotVisible()
+            return
+        except OSError as error:
+            self._record('Cloud request not offered; window lookup failed', type(error).__name__)
+            ui.message(_('Could not prepare the image. Check the diagnostic report.'))
+            return
+        except (ValueError, TypeError):
+            self._record('Cloud request not offered; rectangle empty or larger than %d pixels' % _capture.MAX_SIDE)
+            ui.message(_('The object is too large or has no size. Move the navigator to the image itself.'))
+            return
+        self._record('Cloud %s offered to %s; navigator rectangle available' % (
+            'description' if describe else 'text request', setup['service']))
         # For a custom service the dialog also names the host the image goes to.
         label = _providers.describeEndpoint(setup['provider'], setup['baseUrl'])
         wx.CallAfter(_dialogs.showConsentDialog, label,
                      lambda: self._consentAccepted(setup), self._consentDeclined)
 
+    def _reportScreenCurtain(self):
+        self._record('Cloud request stopped; Screen Curtain is on')
+        ui.message(_('Screen Curtain is on, so the image cannot be captured. Turn it off and try again.'))
+
+    def _reportNotVisible(self):
+        self._record('Cloud request stopped; object is not fully visible')
+        ui.message(_('The image is not fully visible on the screen. No image was sent. Move to it again and retry.'))
+
     def _consentDeclined(self):
         self._record('Cloud image consent declined; no capture or upload')
-        ui.message(_('Cancelled. No image sent.'))
+        ui.delayedMessage(_('Cancelled. No image sent.'))
 
     def _consentAccepted(self, setup):
         self._record('Cloud image consent accepted')
-        # Let focus return to the application before taking the screenshot.
-        wx.CallLater(350, self._startCloud, setup)
+        # The dialog is already hidden (see _dialogs); also let focus return
+        # to the application before taking the screenshot.
+        if self._captureTimer is not None:
+            self._captureTimer.Stop()
+        self._captureTimer = wx.CallLater(350, self._startCloud, setup)
 
-    def _startCloud(self, setup):
+    def _startCloud(self, setup, attempt=1):
+        self._captureTimer = None
+        if self._terminated:
+            return
         service = setup['service']
+        if _capture.screenCurtainActive():
+            self._reportScreenCurtain()
+            return
         try:
+            if _capture.foregroundWindow() != setup['window']:
+                if attempt < 5:  # the application may need a moment to come back
+                    self._captureTimer = wx.CallLater(300, self._startCloud, setup, attempt + 1)
+                    return
+                # Another window may cover the image: never send that instead.
+                self._record('Cloud request stopped; another window is in front')
+                ui.message(_('Another window is in front of the image. No image was sent. Try again.'))
+                return
             key = self._apiKey(setup)
-            png, dimensions = _capture.capturePng(setup['rect'])
+            # Ask for the location again: the page may have moved while the
+            # consent dialog was open.
+            rect = _capture.currentRect(setup['obj'], setup['window'])
+            png, dimensions = _capture.capturePng(rect)
             self._record('Image captured after consent; dimensions: %sx%s' % dimensions)
+        except _capture.NotVisible:
+            self._reportNotVisible()
+            return
         except Exception as error:
             self._record('Cloud capture or key load failed', type(error).__name__)
             ui.message(_('Could not prepare the image. Check the diagnostic report.'))
             return
         self._requestId += 1
         requestId = self._requestId
-        ui.message(_('Analyzing the image with {service}.').format(service=service))
+        self._pendingSince = time.monotonic()
+        self._waitingService = service
+        self._waitTimer = wx.CallLater(self._WAIT_NOTICE_MS, self._stillWaiting)
+        language = _settings.descriptionLanguage()
+        describe = setup['describe']
+        ui.message((_('Describing the image with {service}.') if describe
+                    else _('Analyzing the image with {service}.')).format(service=service))
 
         def worker():
             try:
-                text = _providers.transcribe(setup['provider'], key, png, setup['model'], setup['baseUrl'])
+                if describe:
+                    text = _providers.describe(
+                        setup['provider'], key, png, setup['model'], setup['baseUrl'], language)
+                else:
+                    text = _providers.transcribe(setup['provider'], key, png, setup['model'], setup['baseUrl'])
             except _providers.CloudError as error:
                 wx.CallAfter(self._cloudFailed, requestId, service, error)
                 return
-            wx.CallAfter(self._cloudSucceeded, requestId, service, text)
+            wx.CallAfter(self._cloudSucceeded, requestId, service, text, describe)
 
         threading.Thread(target=worker, daemon=True, name='CaptchaAssistantCloudImage').start()
+
+    # How often to say that the answer has not come yet.
+    _WAIT_NOTICE_MS = 10000
+
+    def _announceWaiting(self):
+        ui.message(_('Still waiting for the answer of {service}.').format(service=self._waitingService))
+
+    def _stillWaiting(self):
+        self._waitTimer = None
+        if self._pendingSince is None or self._terminated:
+            return
+        self._announceWaiting()
+        self._waitTimer = wx.CallLater(self._WAIT_NOTICE_MS, self._stillWaiting)
+
+    def _requestEnded(self):
+        """Stop the waiting notices. Return how many seconds the request took."""
+        if self._waitTimer is not None:
+            try:
+                self._waitTimer.Stop()
+            except Exception:
+                pass
+            self._waitTimer = None
+        started, self._pendingSince = self._pendingSince, None
+        return 0 if started is None else round(time.monotonic() - started)
 
     def _cloudFailed(self, requestId, service, error):
         if requestId != self._requestId:
             return  # a newer request replaced this one
-        self._record('%s image request failed' % service, str(error))
+        seconds = self._requestEnded()
+        self._record('%s image request failed after %d seconds' % (service, seconds), str(error))
         ui.message(_errorMessage(error.kind, service))
 
-    def _cloudSucceeded(self, requestId, service, text):
+    def _cloudSucceeded(self, requestId, service, text, describe=False):
         if requestId != self._requestId:
             return
+        self._record('%s answered after %d seconds' % (service, self._requestEnded()))
         if not text:
             self._record('%s image completed with no text' % service)
             ui.message(_('{service} returned no text.').format(service=service))
             return
-        self._deliver(text, service)
+        if describe:
+            self._showDescription(text, service)
+        else:
+            self._deliver(text, service)
 
     # ---- diagnostics commands ---------------------------------------
 
     @script(
+        # No default shortcut: NVDA+Shift+D is NVDA's own audio ducking command.
         # Translators: Description of the save report command.
         description=_('Save CAPTCHA Assistant diagnostic report'),
-        gesture='kb:NVDA+shift+d',
     )
     def script_saveDiagnostic(self, gesture):
         import os
