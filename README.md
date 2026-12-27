@@ -66,7 +66,7 @@ Zip `manifest.ini`, `COPYING.txt` and the `globalPlugins`, `locale` and `doc` fo
 
 ## Status
 
-Version 0.6.1 is a test version. Download it from the [Releases page](https://github.com/Malfehaida738/captcha-assistant-nvda/releases). See [CHANGELOG.md](CHANGELOG.md) for what changed.
+Version 0.6.1 is a test version. When a ready-made add-on file is published, it appears on the [Releases page](https://github.com/Malfehaida738/captcha-assistant-nvda/releases). See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## Author
 
