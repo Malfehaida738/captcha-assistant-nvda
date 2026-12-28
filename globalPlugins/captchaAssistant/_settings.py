@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (C) 2026 Mohammed Al-Fehaida
+# Copyright (C) 2026 Mohammed Alfehaida
 # This file is covered by the GNU General Public License, version 2.
 # See the file COPYING.txt for more details.
 """Add-on settings stored in NVDA's configuration, with a panel in NVDA Settings."""

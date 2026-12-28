@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (C) 2026 Mohammed Al-Fehaida
+# Copyright (C) 2026 Mohammed Alfehaida
 # This file is covered by the GNU General Public License, version 2.
 # See the file COPYING.txt for more details.
 """API key storage (one key per service slot, see _providers.keySlot) protected with Windows DPAPI (no pywin32 needed)."""

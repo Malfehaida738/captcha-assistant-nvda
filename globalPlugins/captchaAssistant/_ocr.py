@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (C) 2026 Mohammed Al-Fehaida
+# Copyright (C) 2026 Mohammed Alfehaida
 # This file is covered by the GNU General Public License, version 2.
 # See the file COPYING.txt for more details.
 """NVDA's built-in Windows OCR, wrapped so the add-on can read the plain text result."""

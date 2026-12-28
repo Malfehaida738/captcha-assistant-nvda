@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The author name is now written "Mohammed Alfehaida", as in the other add-ons.
+
 ## 0.6.1
 
 - Faster answers from the default Gemini model, by asking for a low thinking level.

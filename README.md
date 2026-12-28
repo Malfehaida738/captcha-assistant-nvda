@@ -70,7 +70,7 @@ Version 0.6.1 is the current stable version. The ready-made add-on file is publi
 
 ## Author
 
-Mohammed Al-Fehaida
+Mohammed Alfehaida
 
 ## License
 
