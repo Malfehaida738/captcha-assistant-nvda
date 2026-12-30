@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6
+
+- The text command (NVDA+Control+Shift+A) sends the image at once, without a confirmation dialog. The describe command still asks first.
+
 ## 0.6.5
 
 - Stronger reading of short codes: small images are enlarged, faint text gets more contrast, and the request explains how to treat noise and overlapping letters.

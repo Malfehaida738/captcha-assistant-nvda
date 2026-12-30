@@ -3,12 +3,12 @@
 <head><meta charset="utf-8"><title>NVDA CAPTCHA Assistant</title></head>
 <body>
 <h1>NVDA CAPTCHA Assistant</h1>
-<p>Reads CAPTCHA images and other images of text. The local command uses NVDA's built-in Windows OCR and sends nothing anywhere. The optional cloud commands send an image to the service you chose (Google Gemini, OpenAI, Anthropic Claude, or an OpenAI-compatible service) only after you confirm in a dialog, every time. The default answer is No.</p>
+<p>Reads CAPTCHA images and other images of text. The local command uses NVDA's built-in Windows OCR and sends nothing anywhere. The optional cloud commands send an image to the service you chose (Google Gemini, OpenAI, Anthropic Claude, or an OpenAI-compatible service) only when you press their command. The text command sends the image at once; the describe command asks first, and the default answer is No.</p>
 <h2>Commands</h2>
 <ul>
 <li>NVDA+Control+Shift+C: recognize the navigator object with NVDA's built-in Windows OCR.</li>
 <li>NVDA+Control+Shift+T: copy the last recognized text.</li>
-<li>NVDA+Control+Shift+A: read only the text in the navigator object with the selected cloud service, after confirmation. Use it for CAPTCHAs.</li>
+<li>NVDA+Control+Shift+A: read only the text in the navigator object with the selected cloud service. The image is sent at once, without a confirmation. Use it for CAPTCHAs.</li>
 <li>NVDA+Control+Shift+D: describe an ordinary picture with the selected cloud service, after confirmation. The description is written in the language of NVDA, or in another language that you choose in the settings, and opens in a window that you read with the arrow keys; press Escape to close it.</li>
 <li>NVDA+Control+Shift+G: enter the API key of the selected cloud service. Each service has its own key, stored encrypted with Windows DPAPI.</li>
 <li>NVDA+Control+Shift+K: test the saved key of the selected service with a text-only request. No image is sent.</li>
@@ -19,11 +19,15 @@
 <p>Open the NVDA menu, Preferences, Settings, then CAPTCHA Assistant. You can choose the cloud service and its model name, set the service address (OpenAI-compatible service only), choose the language of picture descriptions, choose whether the result is spoken and spelled character by character, choose whether it is copied to the clipboard, set the API key of the selected service, and delete it.</p>
 <h2>Cloud services</h2>
 <p>The model you choose must accept images. Default models: Google Gemini: gemini-helium. OpenAI: gpt-6.3-astra. Anthropic Claude: claude-sonnet-5-6. For an OpenAI-compatible service (for example OpenRouter, Groq, or a local server such as Ollama or LM Studio), enter its address, such as https://api.groq.com/openai/v1, and the name of a model that supports images. Plain http addresses are accepted only for services on this computer, and such a service may work without a key. If a model does not accept images, the add-on says so. Each custom server address has its own saved key, so a key is never sent to a different server. The cost depends on the model; a smaller model of the same company is usually cheaper. Model names change over time, so you can edit them at any time.</p>
-<p>For the text command, the service is asked to reply with the text only, without explanation. Picture descriptions are written by an AI model and can contain mistakes, so do not rely on them for medicine, money or safety. If it cannot read the image, the add-on says so. The confirmation dialog is not shown when the object is wider or taller than 2500 pixels; move the NVDA navigator to the image itself. The image must be fully visible on the screen.</p>
+<p>For the text command, the service is asked to reply with the text only, without explanation. Picture descriptions are written by an AI model and can contain mistakes, so do not rely on them for medicine, money or safety. If it cannot read the image, the add-on says so. Nothing is sent when the object is wider or taller than 2500 pixels; move the NVDA navigator to the image itself. The image must be fully visible on the screen.</p>
 <h2>Screen Curtain</h2>
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
-<p>An image is captured and sent only when you answer Yes in the confirmation dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<p>The text command captures the object under the NVDA navigator and sends it at once, so make sure that the navigator is on the image and not on private content. The describe command sends nothing until you answer Yes in a dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.6.6</h2>
+<ul>
+<li>The text command sends the image at once, without a confirmation dialog. The describe command still asks first.</li>
+</ul>
 <h2>Changes in 0.6.5</h2>
 <ul>
 <li>Stronger reading of short codes: small images are enlarged and faint text gets more contrast before the image is sent.</li>

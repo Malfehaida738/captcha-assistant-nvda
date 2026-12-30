@@ -6,7 +6,8 @@
 
 Local recognition uses NVDA's built-in Windows OCR. Cloud recognition (Google
 Gemini, OpenAI, Anthropic Claude or an OpenAI-compatible service) only ever runs
-after an explicit consent dialog for each image."""
+when the user presses its command. The text command sends the image at once; the
+describe command asks first, because a picture or a window can be private."""
 import datetime
 import sys
 import threading
@@ -114,7 +115,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._terminated = True
         self._requestId += 1  # ignore any answer that is still on its way
         if self._captureTimer is not None:
-            # Consent was given but the capture has not started: do not upload
+            # A capture is planned but has not started: do not upload
             # from an add-on that is being disabled or reloaded.
             try:
                 self._captureTimer.Stop()
@@ -152,7 +153,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             'Platform: ' + sys.platform,
             'Cloud service: ' + _providers.describeEndpoint(_settings.provider(), _settings.get('baseUrl')),
             'Model: ' + _settings.modelFor(_settings.provider()),
-            'Cloud upload: OPTIONAL, explicit confirmation for every image',
+            'Cloud upload: OPTIONAL, only on command; descriptions ask first',
             '',
         ]
         for event in self.events:
@@ -360,7 +361,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     @script(
         # Translators: Description of the cloud image command.
-        description=_('Read the text in the navigator image with the selected cloud service after explicit consent'),
+        description=_('Read the text in the navigator image with the selected cloud service, without a confirmation'),
         gesture='kb:NVDA+control+shift+a',
     )
     def script_cloudImage(self, gesture):
@@ -375,7 +376,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._offerCloud(describe=True)
 
     def _offerCloud(self, describe):
-        """Check everything that can be checked, then ask for consent.
+        """Check everything that can be checked, then send
+        the image (text) or ask for consent first (description).
         describe: True to describe the picture, False to read only its text."""
         setup = self._cloudSetup()
         setup['describe'] = describe
@@ -434,6 +436,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return
         self._record('Cloud %s offered to %s; navigator rectangle available' % (
             'description' if describe else 'text request', setup['service']))
+        if not describe:
+            # The command itself is the decision: a CAPTCHA can expire quickly.
+            if self._captureTimer is not None:
+                self._captureTimer.Stop()
+            self._startCloud(setup)
+            return
         # For a custom service the dialog also names the host the image goes to.
         label = _providers.describeEndpoint(setup['provider'], setup['baseUrl'])
         wx.CallAfter(_dialogs.showConsentDialog, label,
@@ -481,7 +489,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             # consent dialog was open.
             rect = _capture.currentRect(setup['obj'], setup['window'])
             png, dimensions = _capture.capturePng(rect, forText=not setup['describe'])
-            self._record('Image captured after consent; dimensions: %sx%s' % dimensions, '%d KB' % (len(png) // 1024 + 1))
+            self._record('Image captured; dimensions: %sx%s' % dimensions, '%d KB' % (len(png) // 1024 + 1))
         except _capture.NotVisible:
             self._reportNotVisible()
             return
