@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.10
+
+- Better descriptions of numbered tiles and of pictures with a missing piece: every tile is listed with its number, and the place of the gap and the separate pieces are described.
+
 ## 0.6.9
 
 - Answer typing: an answer that was not used is dropped as soon as you copy it, use another cloud command, or enter a field that has text, so it cannot be typed in the field of the next image. It waits for one minute instead of two.
