@@ -8,6 +8,7 @@ Local recognition uses NVDA's built-in Windows OCR. Cloud recognition (Google
 Gemini, OpenAI, Anthropic Claude or an OpenAI-compatible service) only ever runs
 when the user presses its command. The text command sends the image at once; the
 describe command asks first, because a picture or a window can be private."""
+import hashlib
 import datetime
 import sys
 import threading
@@ -98,6 +99,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._captureTimer = None
         self._waitTimer = None
         self._typeTimer = None
+        self._lastImage = None  # fingerprint of the last image that was read
         self._pendingSince = None  # when the running cloud request was sent
         self._terminated = False
         _settings.register()
@@ -197,7 +199,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     # ---- typing the answer (off by default) --------------------------
 
     _TYPE_CHECK_MS = 400
-    _TYPE_LIMIT_SECONDS = 120
+    _TYPE_LIMIT_SECONDS = 60
 
     def _startTyping(self, text, window):
         """Type the answer now, or as soon as the user is in the answer field."""
@@ -209,9 +211,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if _typing.fieldState(window) != _typing.READY:
             # Translators: Spoken when the answer will be typed as soon as the user enters the answer field.
             ui.message(_('Go to the answer field and the text will be typed.'))
-        self._typeStep(text, window, time.monotonic() + self._TYPE_LIMIT_SECONDS, False)
+        self._typeStep(text, window, time.monotonic() + self._TYPE_LIMIT_SECONDS)
 
-    def _typeStep(self, text, window, deadline, toldFilled):
+    def _typeStep(self, text, window, deadline):
         self._typeTimer = None
         if self._terminated:
             return
@@ -226,17 +228,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     shortcut=_shortcut('copyRecognized')))
                 return
             self._record('Answer typed in the focused edit field')
-            # Translators: Spoken after the answer was typed in the edit field.
-            ui.message(_('Text typed.'))
+            # Translators: Spoken after the answer was typed in the edit field. {text} is what was typed.
+            ui.message(_('Typed: {text}').format(text=text))
             return
-        if state == _typing.FILLED and not toldFilled:
-            toldFilled = True
+        if state == _typing.FILLED:
+            # The user may have typed or pasted the answer already. Waiting on
+            # could type this answer in the field of the next image.
+            self._record('Answer not typed; the field already has text')
             # Translators: Spoken when the edit field already has text, so the answer is not typed in it.
             ui.message(_('This field is not empty, so nothing was typed.'))
+            return
         if time.monotonic() >= deadline:
             self._record('Answer not typed; no empty edit field was entered in time')
             return
-        self._typeTimer = wx.CallLater(self._TYPE_CHECK_MS, self._typeStep, text, window, deadline, toldFilled)
+        self._typeTimer = wx.CallLater(self._TYPE_CHECK_MS, self._typeStep, text, window, deadline)
 
     def _stopTyping(self):
         if self._typeTimer is not None:
@@ -331,6 +336,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if not self.lastText:
             ui.message(_('No plain text recognition result available to copy.'))
             return
+        self._stopTyping()  # the user is going to paste it
         api.copyToClip(self.lastText)
         ui.message(_('Recognized text copied.'))
 
@@ -443,6 +449,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         """Check everything that can be checked, then send
         the image (text) or ask for consent first (description).
         describe: True to describe the picture, False to read only its text."""
+        self._stopTyping()  # an older answer must not be typed for a new image
         setup = self._cloudSetup()
         setup['describe'] = describe
         setup['wholeWindow'] = False
@@ -572,6 +579,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if not describe:
             self._record('Model for text: %s' % (
                 _providers.textModel(setup['provider'], setup['model']) or 'default'))
+            fingerprint = hashlib.sha256(png).digest()
+            if fingerprint == self._lastImage:
+                self._record('Same image as the previous text request')
+                # Translators: Spoken when the user asks to read the image that was read last time,
+                # for example because the navigator has not moved to the next image.
+                ui.message(_('This is the same image as last time.'))
+            self._lastImage = fingerprint
         ui.message((_('Describing the image with {service}.') if describe
                     else _('Analyzing the image with {service}.')).format(service=service))
 

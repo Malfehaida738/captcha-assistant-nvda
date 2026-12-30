@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.9
+
+- Answer typing: an answer that was not used is dropped as soon as you copy it, use another cloud command, or enter a field that has text, so it cannot be typed in the field of the next image. It waits for one minute instead of two.
+- The add-on says which text it typed.
+- The text command tells you when the image is the same as last time.
+
 ## 0.6.8
 
 - New setting, off by default: type the answer of the cloud text command when you enter an empty edit field in the same window, within two minutes. Password fields and fields with text are left alone, and Enter is never pressed.

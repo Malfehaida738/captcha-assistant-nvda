@@ -47,7 +47,7 @@ def fieldState(window):
         if document is not None and not getattr(document, 'passThrough', True):
             return NOT_A_FIELD  # browse mode: the user is reading, not in the field
         content = obj.makeTextInfo(textInfos.POSITION_ALL).text or ''
-        return FILLED if content.strip() else READY
+        return FILLED if content.strip() or (obj.value or '').strip() else READY
     except Exception:
         return NOT_A_FIELD  # when in doubt, type nothing
 
