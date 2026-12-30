@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+
+- The options of an hCaptcha challenge say when it seems to be one picture that may need a mouse.
+- New option for hCaptcha: open the registration page for its accessibility cookie.
+
 ## 0.7.2
 
 - Choosing a button, link or menu item in the list of challenge options now presses it, like the Activate button of the NVDA Elements List. If a menu or new options open, they are listed first.

@@ -9,6 +9,7 @@ Gemini, OpenAI, Anthropic Claude or an OpenAI-compatible service) only ever runs
 when the user presses its command. The text command sends the image at once; the
 describe command asks first, because a picture or a window can be private."""
 import hashlib
+import os
 import datetime
 import sys
 import threading
@@ -518,6 +519,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 label = _('Other kind of check: {label}').format(label=label)
             labels.append(label)
             actions.append(lambda control=control: self._useControl(page, control, before))
+        if not first and _challenges.isOnePicture(challenge, found):
+            self._record('Challenge looks like one picture without keyboard elements')
+            # Translators: Added when the parts of a challenge picture cannot be reached with the keyboard.
+            status += ' ' + _('It is one picture and may need a mouse. Try another kind of check.')
+        if challenge.kind == _challenges.HCAPTCHA:
+            # Translators: Option that opens the hCaptcha registration page in the browser.
+            labels.append(_('Register for the hCaptcha accessibility cookie (opens a web page)'))
+            actions.append(self._openHcaptchaSignup)
         if challenge.part == _challenges.PUZZLE and challenge.item is not None:
             # Translators: Option that describes the picture of the challenge with the cloud service.
             labels.append(_('Describe the picture of this challenge'))
@@ -532,6 +541,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         window = _capture.foregroundWindow()
         wx.CallAfter(_dialogs.showChallengeDialog, status, labels,
                      lambda index: self._runWhenBack(actions[index], window))
+
+    def _openHcaptchaSignup(self):
+        try:
+            os.startfile(_challenges.HCAPTCHA_SIGNUP)
+        except Exception as error:
+            self._record('Opening the registration page failed', type(error).__name__)
+            ui.message(_('Could not open the web page.'))
+            return
+        self._record('hCaptcha registration page opened')
 
     def _runWhenBack(self, action, window, attempt=1):
         """Run an option when the browser is in front again."""

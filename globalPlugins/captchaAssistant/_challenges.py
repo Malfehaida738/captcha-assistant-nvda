@@ -29,6 +29,12 @@ UNKNOWN = 'unknown'
 
 BROWSERS = frozenset(('chrome', 'msedge', 'firefox', 'brave', 'vivaldi', 'opera'))
 
+HCAPTCHA_SIGNUP = 'https://dashboard.hcaptcha.com/signup?type=accessibility'
+
+# An hCaptcha drawn as one picture has only its menu, language, reload, logo and
+# skip buttons. With tiles there is a button for every tile.
+_PICTURE_BUTTONS = 6
+
 _MAX_FRAMES = 40
 _MAX_CONTROLS = 40
 _MAX_PAGE_LENGTH = 4000  # a Cloudflare page is short; do not read long pages
@@ -352,6 +358,16 @@ def focusInside(page, focus):
                and info.compareEndPoints(c.item.textInfo, 'startToStart')
                - info.compareEndPoints(c.item.textInfo, 'endToEnd') > 0
                for c in page.challenges if c.part == PUZZLE)
+
+
+def isOnePicture(challenge, found):
+    """Whether an open hCaptcha seems to be a single picture, whose parts are not
+    elements that the keyboard can reach."""
+    if challenge.kind != HCAPTCHA or challenge.part != PUZZLE:
+        return False
+    roles = [control.role for control in found]
+    return ('checkBox' not in roles and 'edit' not in roles
+            and 0 < roles.count('button') <= _PICTURE_BUTTONS)
 
 
 def identities(found):
