@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
+- The default Gemini model is now gemini-helium. The previous one often did not answer in time.
+- When the default Gemini model is overloaded or does not answer within 30 seconds, the add-on tries gemini-3.5-flash-lite once, with the same key. A model you chose yourself is never replaced.
+- The diagnostic report shows the size of the image and whether the second model was used.
 - The author name is now written "Mohammed Alfehaida", as in the other add-ons.
 
 ## 0.6.1

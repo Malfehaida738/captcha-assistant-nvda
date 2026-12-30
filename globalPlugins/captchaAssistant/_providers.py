@@ -29,7 +29,7 @@ DISPLAY = {
 }
 # Models checked against each provider's documentation to accept image input.
 DEFAULT_MODELS = {
-    GEMINI: 'gemini-4-hydrogen',
+    GEMINI: 'gemini-helium',
     OPENAI: 'gpt-6.3-astra',
     ANTHROPIC: 'claude-sonnet-5-6',
     COMPATIBLE: '',
@@ -49,6 +49,11 @@ _MAX_TOKENS_COMPATIBLE = 2048
 _OPENAI_EFFORT = 'low'
 # The default Gemini model otherwise thinks at a high level, which can take very long.
 _GEMINI_THINKING = 'low'
+# Used once, with the same key, when the default model is overloaded or silent.
+_FALLBACK_MODELS = {GEMINI: 'gemini-3.5-flash-lite'}
+# Shorter when a second model can still be tried.
+_TIMEOUT = 60
+_TIMEOUT_BEFORE_FALLBACK = 30
 # Some services sit behind a filter that refuses Python's default user agent.
 _USER_AGENT = 'NVDA-CAPTCHA-Assistant'
 # The answer is spoken, spelled and maybe copied, so it must be the text alone.
@@ -184,7 +189,7 @@ def classify(error):
     return CloudError('other')
 
 
-def _post(url, headers, payload, timeout=60):
+def _post(url, headers, payload, timeout=_TIMEOUT):
     headers = dict(headers)
     headers['Content-Type'] = 'application/json'
     headers['User-Agent'] = _USER_AGENT
@@ -293,12 +298,28 @@ def _parseChat(result):
 _PARSERS = {GEMINI: _parseGemini, ANTHROPIC: _parseAnthropic, OPENAI: _parseChat, COMPATIBLE: _parseChat}
 
 
-def _run(provider, key, model, baseUrl, png, imagePrompt=_PROMPT):
+def _runOnce(provider, key, model, baseUrl, png, imagePrompt, timeout):
     try:
         url, headers, payload = _build(provider, key, model, baseUrl, png, imagePrompt)
-        return _PARSERS[provider](_post(url, headers, payload))
+        return _PARSERS[provider](_post(url, headers, payload, timeout))
     except Exception as error:
         raise classify(error) from None
+
+
+def _run(provider, key, model, baseUrl, png, imagePrompt=_PROMPT, onFallback=None):
+    """onFallback(error, model) is called, in this thread, before the second model is tried."""
+    fallback = _FALLBACK_MODELS.get(provider)
+    if not fallback or (model or DEFAULT_MODELS[provider]).strip() != DEFAULT_MODELS[provider]:
+        # A model the user chose is never replaced by another one.
+        return _runOnce(provider, key, model, baseUrl, png, imagePrompt, _TIMEOUT)
+    try:
+        return _runOnce(provider, key, model, baseUrl, png, imagePrompt, _TIMEOUT_BEFORE_FALLBACK)
+    except CloudError as error:
+        if error.kind not in ('timeout', 'server'):
+            raise
+        if onFallback:
+            onFallback(error, fallback)
+    return _runOnce(provider, key, fallback, baseUrl, png, imagePrompt, _TIMEOUT)
 
 
 def checkSetup(provider, model, baseUrl=''):
@@ -344,11 +365,11 @@ def cleanTranscript(text):
     return text
 
 
-def transcribe(provider, key, png, model, baseUrl=''):
-    return cleanTranscript(_run(provider, key, model, baseUrl, png))
+def transcribe(provider, key, png, model, baseUrl='', onFallback=None):
+    return cleanTranscript(_run(provider, key, model, baseUrl, png, onFallback=onFallback))
 
 
-def describe(provider, key, png, model, baseUrl='', language='en'):
+def describe(provider, key, png, model, baseUrl='', language='en', onFallback=None):
     """Describe a picture in the given language (a code such as ar or pt_BR)."""
     prompt = _DESCRIBE_PROMPT.format(language=language.replace('_', '-'))
-    return _run(provider, key, model, baseUrl, png, prompt)
+    return _run(provider, key, model, baseUrl, png, prompt, onFallback)

@@ -474,7 +474,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             # consent dialog was open.
             rect = _capture.currentRect(setup['obj'], setup['window'])
             png, dimensions = _capture.capturePng(rect)
-            self._record('Image captured after consent; dimensions: %sx%s' % dimensions)
+            self._record('Image captured after consent; dimensions: %sx%s' % dimensions, '%d KB' % (len(png) // 1024 + 1))
         except _capture.NotVisible:
             self._reportNotVisible()
             return
@@ -492,13 +492,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         ui.message((_('Describing the image with {service}.') if describe
                     else _('Analyzing the image with {service}.')).format(service=service))
 
+        def onFallback(error, model):
+            wx.CallAfter(self._record, 'Default model did not answer; trying %s' % model, str(error))
+
         def worker():
             try:
                 if describe:
                     text = _providers.describe(
-                        setup['provider'], key, png, setup['model'], setup['baseUrl'], language)
+                        setup['provider'], key, png, setup['model'], setup['baseUrl'], language, onFallback)
                 else:
-                    text = _providers.transcribe(setup['provider'], key, png, setup['model'], setup['baseUrl'])
+                    text = _providers.transcribe(
+                        setup['provider'], key, png, setup['model'], setup['baseUrl'], onFallback)
             except _providers.CloudError as error:
                 wx.CallAfter(self._cloudFailed, requestId, service, error)
                 return

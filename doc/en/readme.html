@@ -18,12 +18,17 @@
 <h2>Settings</h2>
 <p>Open the NVDA menu, Preferences, Settings, then CAPTCHA Assistant. You can choose the cloud service and its model name, set the service address (OpenAI-compatible service only), choose the language of picture descriptions, choose whether the result is spoken and spelled character by character, choose whether it is copied to the clipboard, set the API key of the selected service, and delete it.</p>
 <h2>Cloud services</h2>
-<p>The model you choose must accept images. Default models: Google Gemini: gemini-4-hydrogen. OpenAI: gpt-6.3-astra. Anthropic Claude: claude-sonnet-5-6. For an OpenAI-compatible service (for example OpenRouter, Groq, or a local server such as Ollama or LM Studio), enter its address, such as https://api.groq.com/openai/v1, and the name of a model that supports images. Plain http addresses are accepted only for services on this computer, and such a service may work without a key. If a model does not accept images, the add-on says so. Each custom server address has its own saved key, so a key is never sent to a different server. The cost depends on the model; a smaller model of the same company is usually cheaper. Model names change over time, so you can edit them at any time.</p>
+<p>The model you choose must accept images. Default models: Google Gemini: gemini-helium. OpenAI: gpt-6.3-astra. Anthropic Claude: claude-sonnet-5-6. For an OpenAI-compatible service (for example OpenRouter, Groq, or a local server such as Ollama or LM Studio), enter its address, such as https://api.groq.com/openai/v1, and the name of a model that supports images. Plain http addresses are accepted only for services on this computer, and such a service may work without a key. If a model does not accept images, the add-on says so. Each custom server address has its own saved key, so a key is never sent to a different server. The cost depends on the model; a smaller model of the same company is usually cheaper. Model names change over time, so you can edit them at any time.</p>
 <p>For the text command, the service is asked to reply with the text only, without explanation. Picture descriptions are written by an AI model and can contain mistakes, so do not rely on them for medicine, money or safety. If it cannot read the image, the add-on says so. The confirmation dialog is not shown when the object is wider or taller than 2500 pixels; move the NVDA navigator to the image itself. The image must be fully visible on the screen.</p>
 <h2>Screen Curtain</h2>
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
 <p>An image is captured and sent only when you answer Yes in the confirmation dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.6.2</h2>
+<ul>
+<li>The default Gemini model is now gemini-helium, because the previous one often did not answer in time.</li>
+<li>If the default Gemini model is overloaded or does not answer within 30 seconds, the add-on sends the same image once to gemini-3.5-flash-lite, also from Google. A model you chose yourself is never replaced.</li>
+</ul>
 <h2>Changes in 0.6.1</h2>
 <ul>
 <li>Faster answers from the default Gemini model.</li>
