@@ -296,7 +296,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _lookAtPage(self):
         """The challenges on the web page in focus, or None outside a web page."""
         document = _challenges.browserDocument(api.getFocusObject())
-        return None if document is None else self._scanner.scan(document)
+        if document is None:
+            return None
+        try:
+            return self._scanner.scan(document)
+        except NotImplementedError:
+            return None  # not a web page, or one that NVDA cannot search
 
     def _watch(self):
         """Look for challenges now and then. All of it is local."""
@@ -437,17 +442,64 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if focused and control.role == 'checkBox':
             # Translators: Spoken after the focus moved to the check box of a challenge.
             ui.message(_('Press Space to start the check.'))
-        elif focused and control.role in ('button', 'link'):
-            # Translators: Spoken after the focus moved to a button or link of a challenge.
-            ui.message(_('Press Enter to open it.'))
 
-    def _showChallengeOptions(self, page, challenge, status):
+    def _useControl(self, page, control, before):
+        """Run the chosen line: press a button, or go to a check box or edit field."""
+        if control.role not in ('button', 'link', 'menuItem'):
+            self._goToControl(page, control)
+            return
+        try:
+            _challenges.activate(control)
+        except Exception as error:
+            self._record('Pressing the chosen element failed', type(error).__name__)
+            self._goToControl(page, control)  # the user can still press it
+            return
+        self._record('Chosen challenge element pressed: %s, other kind of check: %s' % (
+            control.role, control.alternative))
+        ui.message(_('Pressed: {label}').format(label=control.label))
+        window = _capture.foregroundWindow()
+        self._goTimer = wx.CallLater(1000, self._afterPress, control, before, window)
+
+    def _afterPress(self, control, before, window, attempt=1):
+        """A menu can open without NVDA saying so: offer what is new."""
+        self._goTimer = None
+        if self._terminated or _capture.foregroundWindow() != window:
+            return
+        try:
+            page = self._lookAtPage()
+            if page is None or not any(c.part == _challenges.PUZZLE for c in page.challenges):
+                self._record('After the press: no open challenge')
+                return  # the announcements of the page tell the rest
+            found = _challenges.controls(page)
+            focus = api.getFocusObject()
+            moved = focus != control.item.obj and _challenges.focusInside(page, focus)
+        except Exception as error:
+            self._scanner.reset()
+            self._record('Look after the press failed', type(error).__name__)
+            return
+        new = [c for c in found if _challenges.identities([c]) - before]
+        self._record('After the press: new elements %d, menu items %d, page moved the focus: %s' % (
+            len(new), sum(c.role == 'menuItem' for c in new), moved))
+        if moved:
+            return  # the page took the user to the right place, and NVDA read it
+        if new:
+            puzzle = next(c for c in page.challenges if c.part == _challenges.PUZZLE)
+            # Translators: Shown above the list when a pressed button added new options.
+            self._showChallengeOptions(page, puzzle, _('New options appeared.'), new)
+        elif attempt == 1:
+            self._goTimer = wx.CallLater(1500, self._afterPress, control, before, window, 2)
+        elif control.alternative:
+            ui.message(_('Nothing new appeared. This site may not offer another kind of check.'))
+
+    def _showChallengeOptions(self, page, challenge, status, first=()):
+        """first: new elements, which go to the top of the list."""
         roles = {
             # Translators: Kinds of elements in the list of challenge options.
             'checkBox': _('check box'),
             'edit': _('edit field'),
             'button': _('button'),
             'link': _('link'),
+            'menuItem': _('menu item'),
         }
         labels, actions = [], []
         try:
@@ -455,6 +507,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         except Exception as error:
             self._record('Reading the challenge elements failed', type(error).__name__)
             found = []
+        before = _challenges.identities(found)
+        new = _challenges.identities(first)
+        found.sort(key=lambda control: not _challenges.identities([control]) & new)
         for control in found:
             # Translators: An element in the list of challenge options.
             label = _('{label}, {role}').format(label=control.label, role=roles[control.role])
@@ -462,7 +517,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 # Translators: Marks a button that leads to another kind of check, such as audio.
                 label = _('Other kind of check: {label}').format(label=label)
             labels.append(label)
-            actions.append(lambda control=control: self._goToControl(page, control))
+            actions.append(lambda control=control: self._useControl(page, control, before))
         if challenge.part == _challenges.PUZZLE and challenge.item is not None:
             # Translators: Option that describes the picture of the challenge with the cloud service.
             labels.append(_('Describe the picture of this challenge'))

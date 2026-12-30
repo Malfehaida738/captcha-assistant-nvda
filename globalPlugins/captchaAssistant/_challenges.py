@@ -139,7 +139,7 @@ class Control:
         self.role = role  # quick navigation type
         self.label = label
         self.checked = checked
-        self.alternative = role in ('button', 'link') and isAlternative(label)
+        self.alternative = role in ('button', 'link', 'menuItem') and isAlternative(label)
 
 
 class Challenge:
@@ -195,6 +195,14 @@ def _inside(item, frame):
             and info.compareEndPoints(frame.textInfo, 'endToEnd') <= 0)
 
 
+def _search(document, kind, direction, position):
+    if kind == 'menuItem':  # NVDA has no quick navigation for menus
+        import oleacc
+        return document._iterNodesByAttribs(
+            {'IAccessible::role': [oleacc.ROLE_SYSTEM_MENUITEM]}, direction, position, kind)
+    return document._iterNodesByType(kind, direction, position)
+
+
 def _items(document, kind, frame=None, limit=_MAX_CONTROLS):
     """Quick navigation items, in a frame or in the whole page."""
     position = None
@@ -204,11 +212,11 @@ def _items(document, kind, frame=None, limit=_MAX_CONTROLS):
     found = []
     if position is not None:
         # The search starts after the given place, so look at the place itself too.
-        for item in document._iterNodesByType(kind, 'up', position):
+        for item in _search(document, kind, 'up', position):
             if _inside(item, frame):
                 found.append(item)
             break
-    for item in document._iterNodesByType(kind, 'next', position):
+    for item in _search(document, kind, 'next', position):
         if frame is not None and not _inside(item, frame):
             break
         if not any(_sameItem(item, other) for other in found):
@@ -319,8 +327,10 @@ def controls(page):
     for challenge in puzzles or page.challenges:
         if challenge.item is None:
             continue
-        for role in ('checkBox', 'edit', 'button', 'link'):
+        for role in ('menuItem', 'checkBox', 'edit', 'button', 'link'):
             for item in _items(page.document, role, challenge.item):
+                if any(_sameItem(item, other.item) for other in found):
+                    continue
                 obj = item.obj
                 if obj is None:
                     continue
@@ -329,6 +339,37 @@ def controls(page):
                     found.append(Control(item, role, label[:150]))
     found.sort(key=lambda control: (not control.alternative, control.role == 'link'))
     return found
+
+
+def focusInside(page, focus):
+    """Whether the focus is on an element inside an open puzzle, not on the page itself."""
+    try:
+        info = page.document.makeTextInfo(focus)
+    except Exception:
+        return False  # the focus is on something that is not part of the page text
+    return any(info.compareEndPoints(c.item.textInfo, 'startToStart') >= 0
+               and info.compareEndPoints(c.item.textInfo, 'endToEnd') <= 0
+               and info.compareEndPoints(c.item.textInfo, 'startToStart')
+               - info.compareEndPoints(c.item.textInfo, 'endToEnd') > 0
+               for c in page.challenges if c.part == PUZZLE)
+
+
+def identities(found):
+    """What tells the elements of two looks apart."""
+    return {(control.role, control.label, _identity(control.item)) for control in found}
+
+
+def activate(control):
+    """Press a button, link or menu item that the user chose from the list, like
+    the Activate button of NVDA's own Elements List. Check boxes and answers are
+    not pressed here: those are the check itself."""
+    import controlTypes
+    obj = control.item.obj
+    if obj is None:
+        raise LookupError
+    if controlTypes.State.FOCUSABLE in obj.states:
+        obj.setFocus()
+    obj.doAction()
 
 
 def moveTo(page, control):

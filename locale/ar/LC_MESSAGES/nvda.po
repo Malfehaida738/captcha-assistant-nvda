@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: captchaAssistant 0.7.1\n"
+"Project-Id-Version: captchaAssistant 0.7.2\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -505,5 +505,14 @@ msgstr "ان&تقال"
 msgid "Tell me about &verification challenges in web pages"
 msgstr "نب&هني إلى تحديات التحقق في صفحات الويب"
 
-msgid "Press Enter to open it."
-msgstr "اضغط Enter لفتحه."
+msgid "Pressed: {label}"
+msgstr "ضُغط: {label}"
+
+msgid "New options appeared."
+msgstr "ظهرت خيارات جديدة."
+
+msgid "menu item"
+msgstr "عنصر قائمة"
+
+msgid "Nothing new appeared. This site may not offer another kind of check."
+msgstr "لم يظهر شيء جديد. ربما لا يوفر هذا الموقع نوع تحقق بديلاً."

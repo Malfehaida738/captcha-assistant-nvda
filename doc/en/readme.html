@@ -24,7 +24,7 @@
 <li>A challenge opened: press NVDA+Control+Shift+V for a list of its elements. Other kinds of check, such as audio, come first. You can also have the picture described by the cloud service, after you confirm.</li>
 <li>The check keeps coming back: press NVDA+Control+Shift+V twice and choose the help.</li>
 </ul>
-<p>Detection runs on your computer and sends nothing. The add-on does not click, answer or transcribe challenges for you, and the protection service makes the final decision. You can turn off the announcements in the settings; the command keeps working.</p>
+<p>Detection runs on your computer and sends nothing. The add-on presses a button of the challenge only when you choose it in the list. It does not check the box, choose pictures or transcribe audio for you, and the protection service makes the final decision. You can turn off the announcements in the settings; the command keeps working.</p>
 <h2>Settings</h2>
 <p>Open the NVDA menu, Preferences, Settings, then CAPTCHA Assistant. You can choose the cloud service and its model name, set the service address (OpenAI-compatible service only), choose the language of picture descriptions, choose whether the result is spoken and spelled character by character, choose whether it is copied to the clipboard or typed in the answer field, set the API key of the selected service, and delete it.</p>
 <h2>Cloud services</h2>
@@ -34,6 +34,10 @@
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
 <p>The text command captures the object under the NVDA navigator and sends it at once, so make sure that the navigator is on the image and not on private content. The describe command sends nothing until you answer Yes in a dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.7.2</h2>
+<ul>
+<li>Choosing a button, link or menu item in the list of challenge options now presses it. If new options open, the list appears again with the new ones first.</li>
+</ul>
 <h2>Changes in 0.7.1</h2>
 <ul>
 <li>A new challenge is announced once, when its state is known.</li>

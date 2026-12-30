@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- Choosing a button, link or menu item in the list of challenge options now presses it, like the Activate button of the NVDA Elements List. If a menu or new options open, they are listed first.
+- Menu items inside a challenge are listed.
+- Pages that NVDA cannot search no longer add an error to the report.
+
 ## 0.7.1
 
 - A new challenge is announced once, when its state is known, instead of first as unknown.
