@@ -204,10 +204,10 @@ def _inside(item, frame):
 
 
 def _search(document, kind, direction, position):
-    if kind == 'menuItem':  # NVDA has no quick navigation for menus
+    if kind in ('menuItem', 'document'):  # NVDA has no quick navigation for these
         import oleacc
-        return document._iterNodesByAttribs(
-            {'IAccessible::role': [oleacc.ROLE_SYSTEM_MENUITEM]}, direction, position, kind)
+        role = oleacc.ROLE_SYSTEM_MENUITEM if kind == 'menuItem' else oleacc.ROLE_SYSTEM_DOCUMENT
+        return document._iterNodesByAttribs({'IAccessible::role': [role]}, direction, position, kind)
     return document._iterNodesByType(kind, direction, position)
 
 
@@ -253,6 +253,19 @@ def _checkBox(document, frame):
     return None
 
 
+_ROBOT = re.compile(r"i'm not a robot|\u0644\u0633\u062a (?:\u0628\u0631\u0646\u0627\u0645\u062c )?\u0631\u0648\u0628\u0648\u062a", re.I)
+
+
+def isRecaptchaBox(obj):
+    """Whether a check box is the one of reCAPTCHA, in any language."""
+    try:
+        if obj.IA2Attributes.get('id') == 'recaptcha-anchor':
+            return True
+    except Exception:
+        pass
+    return bool(_ROBOT.search((obj.name or '').replace('\u2019', "'")))
+
+
 class Scanner:
     """Looks at one page at a time and remembers which frames are not challenges,
     so that a repeated look at the same page costs very little."""
@@ -261,12 +274,14 @@ class Scanner:
         self._document = None
         self._frames = {}  # identifier: (kind, part) or None
         self._tries = {}
-        self.frames = 0  # frames on the last page, for the report
+        self._boxes = {}  # identifier of a check box: whether it is the reCAPTCHA one
+        self.frames = self.documents = self.boxes = 0  # on the last page, for the report
 
     def reset(self):
         self._document = None
         self._frames = {}
         self._tries = {}
+        self._boxes = {}
 
     def _kindOf(self, item, pageAddress=''):
         identity = _identity(item)
@@ -286,6 +301,42 @@ class Scanner:
             self._frames[identity] = found
         return found
 
+    def _pagesInside(self, document):
+        """Frames, and inner documents whose frame is hidden from screen readers:
+        reCAPTCHA marks its frame as having no meaning, so only its document shows."""
+        frames = _items(document, 'frame', limit=_MAX_FRAMES)
+        self.frames = len(frames)
+        root = (getattr(document, 'rootDocHandle', None), getattr(document, 'rootID', None))
+        inner = []
+        try:
+            for item in _items(document, 'document', limit=_MAX_FRAMES):
+                if _identity(item) == root:
+                    continue
+                self.documents += 1
+                if not any(_inside(item, frame) for frame in frames):
+                    inner.append(item)
+        except NotImplementedError:
+            pass
+        return frames + inner
+
+    def _looseRecaptcha(self, document):
+        """The reCAPTCHA check box itself, when nothing around it could be recognized."""
+        import controlTypes
+        for item in _items(document, 'checkBox', limit=_MAX_FRAMES):
+            self.boxes += 1
+            identity = _identity(item)
+            if self._boxes.get(identity) is False:
+                continue
+            obj = item.obj
+            if obj is None:
+                continue
+            known = self._boxes[identity] = isRecaptchaBox(obj)
+            if known:
+                box = Control(item, 'checkBox', obj.name or '', controlTypes.State.CHECKED in obj.states)
+                return [Challenge(RECAPTCHA, WIDGET, (RECAPTCHA, WIDGET, identity), item,
+                                  stateOf('', box.checked), box)]
+        return []
+
     def scan(self, document):
         import textInfos
         if document is not self._document:
@@ -293,9 +344,8 @@ class Scanner:
             self._document = document
         challenges = []
         pageAddress = _address(document.rootNVDAObject)
-        self.frames = 0
-        for item in _items(document, 'frame', limit=_MAX_FRAMES):
-            self.frames += 1
+        self.frames = self.documents = self.boxes = 0
+        for item in self._pagesInside(document):
             found = self._kindOf(item, pageAddress)
             if found is None:
                 continue
@@ -306,6 +356,8 @@ class Scanner:
             state = ACTION if part == PUZZLE else stateOf(
                 item.textInfo.text, None if checkBox is None else checkBox.checked)
             challenges.append(Challenge(kind, part, (kind, part, _identity(item)), item, state, checkBox))
+        if not any(c.kind == RECAPTCHA and c.part == WIDGET for c in challenges):
+            challenges.extend(self._looseRecaptcha(document))
         address = pageAddress
         info = document.makeTextInfo(textInfos.POSITION_ALL)
         length = getattr(info, '_endOffset', None)

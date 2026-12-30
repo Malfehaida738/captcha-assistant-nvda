@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5
+
+- reCAPTCHA is recognized by its inner document or by its check box, because its frame can be hidden from screen readers.
+
 ## 0.7.4
 
 - reCAPTCHA is also recognized when the browser does not give the address of its frame, as on pages of Google itself.
