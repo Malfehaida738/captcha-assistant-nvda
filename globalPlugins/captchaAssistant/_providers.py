@@ -10,6 +10,7 @@ import http.client
 import json
 import socket
 import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -53,7 +54,10 @@ _GEMINI_THINKING = 'low'
 _FALLBACK_MODELS = {GEMINI: 'gemini-3.5-flash-lite'}
 # Shorter when a second model can still be tried.
 _TIMEOUT = 60
-_TIMEOUT_BEFORE_FALLBACK = 30
+_TIMEOUT_BEFORE_FALLBACK = 15
+# After the default model failed, go straight to the second one for this many seconds.
+_FALLBACK_PERIOD = 30 * 60
+_fallbackUntil = {}  # provider: time.monotonic() value
 # Some services sit behind a filter that refuses Python's default user agent.
 _USER_AGENT = 'NVDA-CAPTCHA-Assistant'
 # The answer is spoken, spelled and maybe copied, so it must be the text alone.
@@ -307,18 +311,23 @@ def _runOnce(provider, key, model, baseUrl, png, imagePrompt, timeout):
 
 
 def _run(provider, key, model, baseUrl, png, imagePrompt=_PROMPT, onFallback=None):
-    """onFallback(error, model) is called, in this thread, before the second model is tried."""
+    """onFallback(reason, model) is called, in this thread, before the second model is tried."""
     fallback = _FALLBACK_MODELS.get(provider)
     if not fallback or (model or DEFAULT_MODELS[provider]).strip() != DEFAULT_MODELS[provider]:
         # A model the user chose is never replaced by another one.
         return _runOnce(provider, key, model, baseUrl, png, imagePrompt, _TIMEOUT)
+    if time.monotonic() < _fallbackUntil.get(provider, 0):
+        if onFallback:
+            onFallback('default model failed recently', fallback)
+        return _runOnce(provider, key, fallback, baseUrl, png, imagePrompt, _TIMEOUT)
     try:
         return _runOnce(provider, key, model, baseUrl, png, imagePrompt, _TIMEOUT_BEFORE_FALLBACK)
     except CloudError as error:
         if error.kind not in ('timeout', 'server'):
             raise
+        _fallbackUntil[provider] = time.monotonic() + _FALLBACK_PERIOD
         if onFallback:
-            onFallback(error, fallback)
+            onFallback(str(error), fallback)
     return _runOnce(provider, key, fallback, baseUrl, png, imagePrompt, _TIMEOUT)
 
 

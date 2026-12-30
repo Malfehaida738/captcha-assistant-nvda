@@ -408,6 +408,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 self._record('Description not offered; a line of text, height %d' % obj.location[3])
                 ui.message(_('This is a line of text, not a picture. In a web page, press G to move to a picture, then try again.'))
                 return
+            self._record('Element to describe: role %s, picture: %s' % (
+                getattr(getattr(obj, 'role', None), 'name', 'unknown'), isPicture))
         setup['obj'] = obj
         try:
             # Check the place and size now, so the user is never asked for
@@ -492,8 +494,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         ui.message((_('Describing the image with {service}.') if describe
                     else _('Analyzing the image with {service}.')).format(service=service))
 
-        def onFallback(error, model):
-            wx.CallAfter(self._record, 'Default model did not answer; trying %s' % model, str(error))
+        def onFallback(reason, model):
+            wx.CallAfter(self._record, 'Using the second model %s' % model, reason)
 
         def worker():
             try:
@@ -506,7 +508,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             except _providers.CloudError as error:
                 wx.CallAfter(self._cloudFailed, requestId, service, error)
                 return
-            wx.CallAfter(self._cloudSucceeded, requestId, service, text, describe)
+            wx.CallAfter(self._cloudSucceeded, requestId, service, text, describe, dimensions)
 
         threading.Thread(target=worker, daemon=True, name='CaptchaAssistantCloudImage').start()
 
@@ -541,7 +543,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._record('%s image request failed after %d seconds' % (service, seconds), str(error))
         ui.message(_errorMessage(error.kind, service))
 
-    def _cloudSucceeded(self, requestId, service, text, describe=False):
+    def _cloudSucceeded(self, requestId, service, text, describe=False, dimensions=None):
         if requestId != self._requestId:
             return
         self._record('%s answered after %d seconds' % (service, self._requestEnded()))
@@ -550,6 +552,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             ui.message(_('{service} returned no text.').format(service=service))
             return
         if describe:
+            if dimensions and max(dimensions) < _capture.SMALL_SIDE:
+                text = _('Note: the element is small, {width} by {height} pixels. It may be an icon or a label and not the picture you want.').format(
+                    width=dimensions[0], height=dimensions[1]) + '\n\n' + text
             self._showDescription(text, service)
         else:
             self._deliver(text, service)

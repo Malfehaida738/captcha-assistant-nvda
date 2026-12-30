@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: captchaAssistant 0.6.2\n"
+"Project-Id-Version: captchaAssistant 0.6.3\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -298,3 +298,10 @@ msgstr ""
 
 msgid "Still waiting for the answer of {service}."
 msgstr "ما زلنا ننتظر رد {service}."
+
+msgid ""
+"Note: the element is small, {width} by {height} pixels. It may be an icon or"
+" a label and not the picture you want."
+msgstr ""
+"تنبيه: العنصر صغير، {width} في {height} بكسل. قد يكون أيقونة أو تسمية وليس "
+"الصورة التي تريدها."

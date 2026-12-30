@@ -14,6 +14,8 @@ MIN_VISIBLE = 0.95
 # An element lower than this that holds no picture is taken for a line of text.
 MIN_PICTURE_HEIGHT = 40
 _MAX_SEARCH = 40
+# Smaller than this on both sides is probably an icon or a label, not a photo.
+SMALL_SIDE = 150
 
 
 def _area(obj):

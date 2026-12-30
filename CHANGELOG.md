@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+- The second Gemini model is used after 15 seconds instead of 30, and then directly for the next 30 minutes.
+- The description starts with a note when the captured element is small, because it may be an icon and not the picture.
+- The diagnostic report shows what kind of element was captured.
+
 ## 0.6.2
 
 - The default Gemini model is now gemini-helium. The previous one often did not answer in time.
