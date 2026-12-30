@@ -437,6 +437,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if focused and control.role == 'checkBox':
             # Translators: Spoken after the focus moved to the check box of a challenge.
             ui.message(_('Press Space to start the check.'))
+        elif focused and control.role in ('button', 'link'):
+            # Translators: Spoken after the focus moved to a button or link of a challenge.
+            ui.message(_('Press Enter to open it.'))
 
     def _showChallengeOptions(self, page, challenge, status):
         roles = {
@@ -469,6 +472,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         actions.append(self._showChallengeHelp)
         self._record('Challenge options shown: %d, other kinds of check: %d' % (
             len(labels), sum(control.alternative for control in found)))
+        self._record('Challenge elements: %s' % (', '.join('%s %d' % (
+            role, sum(control.role == role for control in found)) for role in roles)))
         window = _capture.foregroundWindow()
         wx.CallAfter(_dialogs.showChallengeDialog, status, labels,
                      lambda index: self._runWhenBack(actions[index], window))

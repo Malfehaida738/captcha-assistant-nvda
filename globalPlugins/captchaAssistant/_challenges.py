@@ -312,9 +312,11 @@ class Scanner:
 
 def controls(page):
     """Everything the user can use inside the challenges of a page. Other kinds of
-    check (audio, accessibility) come first."""
+    check (audio, accessibility) come first, links to policies last. While a puzzle
+    is open only its own elements count: the check box behind it would start again."""
     found = []
-    for challenge in page.challenges:
+    puzzles = [c for c in page.challenges if c.part == PUZZLE]
+    for challenge in puzzles or page.challenges:
         if challenge.item is None:
             continue
         for role in ('checkBox', 'edit', 'button', 'link'):
@@ -325,7 +327,7 @@ def controls(page):
                 label = (obj.name or item.textInfo.text or '').strip()
                 if label:
                     found.append(Control(item, role, label[:150]))
-    found.sort(key=lambda control: not control.alternative)
+    found.sort(key=lambda control: (not control.alternative, control.role == 'link'))
     return found
 
 
@@ -356,11 +358,13 @@ class Tracker:
     REPEAT_COUNT = 3
     REPEAT_SECONDS = 300
     SLOW_SECONDS = 20
+    SETTLE_SECONDS = 4  # a new widget is empty for a moment
     STUCK_SECONDS = 60
 
     def __init__(self):
         self._document = None
         self._host = ''
+        self._settling = weakref.WeakKeyDictionary()  # document: {key: first seen}
         self._managed = False  # the last page was a Cloudflare check
         self._pages = weakref.WeakKeyDictionary()  # document: {key: [kind, state, since, slow, stuck]}
         self._history = {}  # (host, kind): times of new or failed checks
@@ -369,6 +373,7 @@ class Tracker:
     def reset(self):
         self._document = None
         self._pages = weakref.WeakKeyDictionary()
+        self._settling = weakref.WeakKeyDictionary()
 
     def _count(self, host, kind, now):
         """Remember a new or failed check. True when it keeps coming back."""
@@ -416,6 +421,10 @@ class Tracker:
                         events.append(('slow', kind, part, state))
                 known[challenge.key] = [kind, state, since, slow, stuck]
                 continue
+            if state == UNKNOWN:
+                settling = self._settling.setdefault(page.document, {})
+                if now - settling.setdefault(challenge.key, now) < self.SETTLE_SECONDS:
+                    continue  # say it once, when its state is known
             events.append(('found', kind, part, state))
             # A page that comes back is a loop. A widget in a form is new on every
             # visit, so for widgets only failures count.

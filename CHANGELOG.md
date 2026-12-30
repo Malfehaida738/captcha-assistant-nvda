@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- A new challenge is announced once, when its state is known, instead of first as unknown.
+- While a picture or audio challenge is open, the list of options shows only its own elements, so the check box behind it cannot restart the check by mistake. Links to policies come last.
+
 ## 0.7.0
 
 - New: help with human verification challenges in Chrome, Edge and Firefox: Cloudflare Turnstile, the Cloudflare security page, Google reCAPTCHA and hCaptcha. The add-on says when a challenge appears, whether it needs you or only needs time, and whether it succeeded, failed, expired or keeps coming back.

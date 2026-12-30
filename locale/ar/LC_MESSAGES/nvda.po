@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: captchaAssistant 0.7.0\n"
+"Project-Id-Version: captchaAssistant 0.7.1\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -504,3 +504,6 @@ msgstr "ان&تقال"
 
 msgid "Tell me about &verification challenges in web pages"
 msgstr "نب&هني إلى تحديات التحقق في صفحات الويب"
+
+msgid "Press Enter to open it."
+msgstr "اضغط Enter لفتحه."
