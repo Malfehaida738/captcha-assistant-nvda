@@ -23,7 +23,7 @@ from scriptHandler import script
 
 addonHandler.initTranslation()
 
-from . import _capture, _dialogs, _keystore, _ocr, _providers, _settings  # noqa: E402
+from . import _arithmetic, _capture, _dialogs, _keystore, _ocr, _providers, _settings  # noqa: E402
 
 
 def _errorMessage(kind, service):
@@ -166,11 +166,19 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _deliver(self, text, source):
         """Speak (and optionally spell and copy) a recognized text."""
         self._ocrToken += 1  # an open OCR result window must not replace this text
-        self.lastText = text
         self._record('%s result length: %d' % (source, len(text)))
+        answer = _arithmetic.solve(text)
+        spoken = text
+        if answer is not None:
+            self._record('Arithmetic question; answer calculated on this computer')
+            # Translators: Spoken for a CAPTCHA that asks a simple arithmetic question.
+            # {question} is the question that was read, {answer} is its result.
+            spoken = _('{question} The answer is {answer}.').format(question=text, answer=answer)
+            text = answer  # the answer is what the user has to type or paste
+        self.lastText = text
         if _settings.get('speakResult'):
-            ui.message(text)
-            if _settings.get('spellResult'):
+            ui.message(spoken)
+            if _settings.get('spellResult') and answer is None:
                 try:
                     import speech
                     speech.speakSpelling(text)

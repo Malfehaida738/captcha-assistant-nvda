@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7
+
+- When the cloud text command reads a simple arithmetic question, such as 37 + 6 = ?, the add-on also speaks the answer. The copy command then copies only the answer. The answer is calculated on the computer, not by the AI model.
+
 ## 0.6.6
 
 - The text command (NVDA+Control+Shift+A) sends the image at once, without a confirmation dialog. The describe command still asks first.

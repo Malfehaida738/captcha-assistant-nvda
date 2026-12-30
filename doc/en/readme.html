@@ -24,6 +24,10 @@
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
 <p>The text command captures the object under the NVDA navigator and sends it at once, so make sure that the navigator is on the image and not on private content. The describe command sends nothing until you answer Yes in a dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.6.7</h2>
+<ul>
+<li>When the cloud text command reads a simple arithmetic question, such as 37 + 6 = ?, you hear the question and then its answer. NVDA+Control+Shift+T copies only the answer. The answer is calculated on your computer.</li>
+</ul>
 <h2>Changes in 0.6.6</h2>
 <ul>
 <li>The text command sends the image at once, without a confirmation dialog. The describe command still asks first.</li>
