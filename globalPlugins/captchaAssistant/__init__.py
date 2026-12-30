@@ -23,7 +23,7 @@ from scriptHandler import script
 
 addonHandler.initTranslation()
 
-from . import _arithmetic, _capture, _dialogs, _keystore, _ocr, _providers, _settings  # noqa: E402
+from . import _arithmetic, _capture, _dialogs, _keystore, _ocr, _providers, _settings, _typing  # noqa: E402
 
 
 def _errorMessage(kind, service):
@@ -97,6 +97,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._requestId = 0
         self._captureTimer = None
         self._waitTimer = None
+        self._typeTimer = None
         self._pendingSince = None  # when the running cloud request was sent
         self._terminated = False
         _settings.register()
@@ -122,6 +123,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             except Exception:
                 pass
             self._captureTimer = None
+        self._stopTyping()
         self._requestEnded()
         _settings.removePanel()
         _dialogs.closeAll()
@@ -163,7 +165,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     # ---- delivering a result ----------------------------------------
 
-    def _deliver(self, text, source):
+    def _deliver(self, text, source, window=None):
         """Speak (and optionally spell and copy) a recognized text."""
         self._ocrToken += 1  # an open OCR result window must not replace this text
         self._record('%s result length: %d' % (source, len(text)))
@@ -189,6 +191,60 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._announceRecognized()
         if _settings.get('copyToClipboard'):
             api.copyToClip(text)
+        if window is not None and _settings.get('typeResult'):
+            self._startTyping(text, window)
+
+    # ---- typing the answer (off by default) --------------------------
+
+    _TYPE_CHECK_MS = 400
+    _TYPE_LIMIT_SECONDS = 120
+
+    def _startTyping(self, text, window):
+        """Type the answer now, or as soon as the user is in the answer field."""
+        self._stopTyping()
+        text = _typing.prepare(text)
+        if not text:
+            self._record('Answer not typed; too long for a code')
+            return
+        if _typing.fieldState(window) != _typing.READY:
+            # Translators: Spoken when the answer will be typed as soon as the user enters the answer field.
+            ui.message(_('Go to the answer field and the text will be typed.'))
+        self._typeStep(text, window, time.monotonic() + self._TYPE_LIMIT_SECONDS, False)
+
+    def _typeStep(self, text, window, deadline, toldFilled):
+        self._typeTimer = None
+        if self._terminated:
+            return
+        state = _typing.fieldState(window)
+        if state == _typing.READY:
+            try:
+                _typing.typeText(text)
+            except Exception as error:
+                self._record('Typing the answer failed', type(error).__name__)
+                # Translators: Spoken when the answer could not be typed. {shortcut} is the copy command.
+                ui.message(_('Could not type the text. Copy it with {shortcut}.').format(
+                    shortcut=_shortcut('copyRecognized')))
+                return
+            self._record('Answer typed in the focused edit field')
+            # Translators: Spoken after the answer was typed in the edit field.
+            ui.message(_('Text typed.'))
+            return
+        if state == _typing.FILLED and not toldFilled:
+            toldFilled = True
+            # Translators: Spoken when the edit field already has text, so the answer is not typed in it.
+            ui.message(_('This field is not empty, so nothing was typed.'))
+        if time.monotonic() >= deadline:
+            self._record('Answer not typed; no empty edit field was entered in time')
+            return
+        self._typeTimer = wx.CallLater(self._TYPE_CHECK_MS, self._typeStep, text, window, deadline, toldFilled)
+
+    def _stopTyping(self):
+        if self._typeTimer is not None:
+            try:
+                self._typeTimer.Stop()
+            except Exception:
+                pass
+            self._typeTimer = None
 
     def _announceRecognized(self):
         ui.message(_('Text recognized. Copy it with {shortcut}.').format(shortcut=_shortcut('copyRecognized')))
@@ -505,6 +561,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._record('Cloud capture or key load failed', type(error).__name__)
             ui.message(_('Could not prepare the image. Check the diagnostic report.'))
             return
+        self._stopTyping()  # an older answer must not be typed for a new image
         self._requestId += 1
         requestId = self._requestId
         self._pendingSince = time.monotonic()
@@ -533,7 +590,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             except _providers.CloudError as error:
                 wx.CallAfter(self._cloudFailed, requestId, service, error)
                 return
-            wx.CallAfter(self._cloudSucceeded, requestId, service, text, describe, dimensions)
+            wx.CallAfter(self._cloudSucceeded, requestId, service, text, describe, dimensions, setup['window'])
 
         threading.Thread(target=worker, daemon=True, name='CaptchaAssistantCloudImage').start()
 
@@ -568,7 +625,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._record('%s image request failed after %d seconds' % (service, seconds), str(error))
         ui.message(_errorMessage(error.kind, service))
 
-    def _cloudSucceeded(self, requestId, service, text, describe=False, dimensions=None):
+    def _cloudSucceeded(self, requestId, service, text, describe=False, dimensions=None, window=None):
         if requestId != self._requestId:
             return
         self._record('%s answered after %d seconds' % (service, self._requestEnded()))
@@ -582,7 +639,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     width=dimensions[0], height=dimensions[1]) + '\n\n' + text
             self._showDescription(text, service)
         else:
-            self._deliver(text, service)
+            self._deliver(text, service, window)
 
     # ---- diagnostics commands ---------------------------------------
 

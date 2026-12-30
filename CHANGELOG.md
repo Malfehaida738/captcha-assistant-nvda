@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8
+
+- New setting, off by default: type the answer of the cloud text command when you enter an empty edit field in the same window, within two minutes. Password fields and fields with text are left alone, and Enter is never pressed.
+
 ## 0.6.7
 
 - When the cloud text command reads a simple arithmetic question, such as 37 + 6 = ?, the add-on also speaks the answer. The copy command then copies only the answer. The answer is calculated on the computer, not by the AI model.
