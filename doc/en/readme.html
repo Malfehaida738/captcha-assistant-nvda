@@ -24,6 +24,11 @@
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
 <p>An image is captured and sent only when you answer Yes in the confirmation dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.6.5</h2>
+<ul>
+<li>Stronger reading of short codes: small images are enlarged and faint text gets more contrast before the image is sent.</li>
+<li>With the default Gemini setting, the text command uses the fast model gemini-3.5-flash-lite directly. Descriptions still try gemini-helium first. A model name you enter yourself is used for both.</li>
+</ul>
 <h2>Changes in 0.6.4</h2>
 <ul>
 <li>When the navigator is on a button or a line of text and not on a picture, the describe command offers to send the whole window. The question says so clearly, and the default is still No. Everything visible in the window is then sent.</li>

@@ -480,7 +480,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             # Ask for the location again: the page may have moved while the
             # consent dialog was open.
             rect = _capture.currentRect(setup['obj'], setup['window'])
-            png, dimensions = _capture.capturePng(rect)
+            png, dimensions = _capture.capturePng(rect, forText=not setup['describe'])
             self._record('Image captured after consent; dimensions: %sx%s' % dimensions, '%d KB' % (len(png) // 1024 + 1))
         except _capture.NotVisible:
             self._reportNotVisible()
@@ -496,6 +496,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._waitTimer = wx.CallLater(self._WAIT_NOTICE_MS, self._stillWaiting)
         language = _settings.descriptionLanguage()
         describe = setup['describe']
+        if not describe:
+            self._record('Model for text: %s' % (
+                _providers.textModel(setup['provider'], setup['model']) or 'default'))
         ui.message((_('Describing the image with {service}.') if describe
                     else _('Analyzing the image with {service}.')).format(service=service))
 

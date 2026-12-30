@@ -180,11 +180,66 @@ def _viaWx(x, y, width, height):
     return bytes(bitmap.ConvertToImage().GetData())
 
 
-def capturePng(rect):
-    """Return (png_bytes, (width, height)) for a screen rectangle (left, top, width, height)."""
+# Small text is enlarged up to this height before it is sent.
+_TEXT_HEIGHT = 420
+_MAX_SCALE = 3
+
+
+def stretchContrast(rgb):
+    """Make faint text clearer: spread the tones that are really used over the
+    whole range. An image that already has good contrast is returned unchanged."""
+    green = bytes(rgb[1::3])  # close enough to brightness, and cheap
+    if not green:
+        return rgb
+    counts = [green.count(value) for value in range(256)]
+    limit = len(green) // 50  # ignore the darkest and lightest two percent
+    low = high = seen = 0
+    for low in range(256):
+        seen += counts[low]
+        if seen > limit:
+            break
+    seen = 0
+    for high in range(255, -1, -1):
+        seen += counts[high]
+        if seen > limit:
+            break
+    if not 20 <= high - low <= 170:
+        return rgb
+    table = bytes(min(255, max(0, (value - low) * 255 // (high - low))) for value in range(256))
+    return bytes(rgb).translate(table)
+
+
+def textScale(width, height):
+    return max(1, min(_MAX_SCALE, _TEXT_HEIGHT // height, MAX_SIDE // width))
+
+
+def prepareText(rgb, width, height):
+    """Return (rgb, width, height) prepared for reading small text such as a CAPTCHA."""
+    rgb = stretchContrast(rgb)
+    scale = textScale(width, height)
+    if scale == 1:
+        return rgb, width, height
+    import wx
+    image = wx.Image(width, height, bytes(rgb)).Scale(width * scale, height * scale, wx.IMAGE_QUALITY_BICUBIC)
+    return bytes(image.GetData()), width * scale, height * scale
+
+
+def capturePng(rect, forText=False):
+    """Return (png_bytes, (width, height)) for a screen rectangle (left, top, width, height).
+    The size is the size on the screen, also when forText enlarged the image."""
     x, y, width, height = validateRect(rect)
     try:
         rgb = _viaScreenBitmap(x, y, width, height)
     except Exception:
         rgb = _viaWx(x, y, width, height)
+    if forText:
+        try:
+            return encodePng(*_pngOrder(prepareText(rgb, width, height))), (width, height)
+        except Exception:
+            pass  # the plain image is still good enough to try
     return encodePng(width, height, rgb), (width, height)
+
+
+def _pngOrder(prepared):
+    rgb, width, height = prepared
+    return width, height, rgb

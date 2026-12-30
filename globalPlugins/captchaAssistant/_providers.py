@@ -52,6 +52,9 @@ _OPENAI_EFFORT = 'low'
 _GEMINI_THINKING = 'low'
 # Used once, with the same key, when the default model is overloaded or silent.
 _FALLBACK_MODELS = {GEMINI: 'gemini-3.5-flash-lite'}
+# Reads short texts as well, and answers in a second or two. A CAPTCHA can expire
+# while a slower model is still thinking.
+_TEXT_MODELS = {GEMINI: 'gemini-3.5-flash-lite'}
 # Shorter when a second model can still be tried.
 _TIMEOUT = 60
 _TIMEOUT_BEFORE_FALLBACK = 15
@@ -64,6 +67,10 @@ _USER_AGENT = 'NVDA-CAPTCHA-Assistant'
 UNREADABLE = 'UNREADABLE'
 _PROMPT = ('Transcribe the text in this image exactly. Preserve case and digits. '
            'Reply with the text only: no explanation, no quotes, no formatting. '
+           'It may be a short code with tilted, overlapping or differently sized characters. '
+           'Lines, dots and color patches that cross the text are noise, not characters. '
+           'Look at each character separately, and do not read a part of a wide letter, such as '
+           'one stem of H, M, N or W, as another character. '
            'If no text can be read with confidence, reply with ' + UNREADABLE + ' only. '
            'Do not invent text.')
 _TEST_PROMPT = 'Reply with OK only.'
@@ -224,7 +231,7 @@ def _build(provider, key, model, baseUrl, png, imagePrompt=_PROMPT):
             model = model[len('models/'):]
         # No temperature: Google's Gemini 3 guide says to keep the default.
         payload = {'contents': [{'role': 'user', 'parts': parts}]}
-        if model == DEFAULT_MODELS[GEMINI]:
+        if model in (DEFAULT_MODELS[GEMINI], _TEXT_MODELS[GEMINI]):
             payload['generationConfig'] = {'thinkingConfig': {'thinkingLevel': _GEMINI_THINKING}}
         return (_GEMINI_URL.format(model=urllib.parse.quote(model, safe='.-_')),
                 {'x-goog-api-key': key}, payload)
@@ -374,7 +381,15 @@ def cleanTranscript(text):
     return text
 
 
+def textModel(provider, model):
+    """Model for reading text: the one the user chose, otherwise the fast one."""
+    if provider in _TEXT_MODELS and (model or '').strip() in ('', DEFAULT_MODELS[provider]):
+        return _TEXT_MODELS[provider]
+    return model
+
+
 def transcribe(provider, key, png, model, baseUrl='', onFallback=None):
+    model = textModel(provider, model)
     return cleanTranscript(_run(provider, key, model, baseUrl, png, onFallback=onFallback))
 
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.5
+
+- Stronger reading of short codes: small images are enlarged, faint text gets more contrast, and the request explains how to treat noise and overlapping letters.
+- With the default Gemini setting, the text command uses gemini-3.5-flash-lite directly, so there is no waiting. Descriptions still try gemini-helium first.
+
 ## 0.6.4
 
 - When the navigator is on a button, a label or a line of text, the describe command offers to send the whole window, so that the picture and its text are found. The consent question says so clearly.
