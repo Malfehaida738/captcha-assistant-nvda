@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6
+
+- An open reCAPTCHA challenge is announced, and its audio option listed first, also when its frame is hidden from screen readers.
+
 ## 0.7.5
 
 - reCAPTCHA is recognized by its inner document or by its check box, because its frame can be hidden from screen readers.

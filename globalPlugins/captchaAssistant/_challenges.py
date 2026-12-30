@@ -156,6 +156,7 @@ class Challenge:
         self.item = item
         self.state = state
         self.checkBox = checkBox
+        self.controls = []  # known elements, when the frame around them is hidden
 
 
 class Page:
@@ -256,13 +257,23 @@ def _checkBox(document, frame):
 _ROBOT = re.compile(r"i'm not a robot|\u0644\u0633\u062a (?:\u0628\u0631\u0646\u0627\u0645\u062c )?\u0631\u0648\u0628\u0648\u062a", re.I)
 
 
+# Elements of an open reCAPTCHA challenge, by the names Google gives them in the page.
+_PUZZLE_IDS = frozenset((
+    'recaptcha-audio-button', 'recaptcha-image-button', 'recaptcha-reload-button',
+    'recaptcha-verify-button', 'recaptcha-help-button', 'audio-response'))
+
+
+def _elementId(obj):
+    try:
+        return obj.IA2Attributes.get('id') or ''
+    except Exception:
+        return ''
+
+
 def isRecaptchaBox(obj):
     """Whether a check box is the one of reCAPTCHA, in any language."""
-    try:
-        if obj.IA2Attributes.get('id') == 'recaptcha-anchor':
-            return True
-    except Exception:
-        pass
+    if _elementId(obj) == 'recaptcha-anchor':
+        return True
     return bool(_ROBOT.search((obj.name or '').replace('\u2019', "'")))
 
 
@@ -274,6 +285,7 @@ class Scanner:
         self._document = None
         self._frames = {}  # identifier: (kind, part) or None
         self._tries = {}
+        self._puzzleParts = {}  # the same for parts of an open reCAPTCHA challenge
         self._boxes = {}  # identifier of a check box: whether it is the reCAPTCHA one
         self.frames = self.documents = self.boxes = 0  # on the last page, for the report
 
@@ -282,6 +294,7 @@ class Scanner:
         self._frames = {}
         self._tries = {}
         self._boxes = {}
+        self._puzzleParts = {}
 
     def _kindOf(self, item, pageAddress=''):
         identity = _identity(item)
@@ -318,6 +331,30 @@ class Scanner:
         except NotImplementedError:
             pass
         return frames + inner
+
+    def _loosePuzzle(self, document):
+        """An open reCAPTCHA challenge whose frame is hidden from screen readers."""
+        found = []
+        for role in ('edit', 'button'):
+            for item in _items(document, role):
+                identity = _identity(item)
+                if self._puzzleParts.get(identity) is False:
+                    continue
+                obj = item.obj
+                if obj is None:
+                    continue
+                known = self._puzzleParts[identity] = _elementId(obj) in _PUZZLE_IDS
+                label = (obj.name or item.textInfo.text or '').strip()
+                if known and label:
+                    control = Control(item, role, label[:150])
+                    # Its name can be in any language.
+                    control.alternative = _elementId(obj) == 'recaptcha-audio-button'
+                    found.append(control)
+        if not found:
+            return []
+        puzzle = Challenge(RECAPTCHA, PUZZLE, (RECAPTCHA, PUZZLE), None, ACTION)
+        puzzle.controls = found
+        return [puzzle]
 
     def _looseRecaptcha(self, document):
         """The reCAPTCHA check box itself, when nothing around it could be recognized."""
@@ -358,6 +395,9 @@ class Scanner:
             challenges.append(Challenge(kind, part, (kind, part, _identity(item)), item, state, checkBox))
         if not any(c.kind == RECAPTCHA and c.part == WIDGET for c in challenges):
             challenges.extend(self._looseRecaptcha(document))
+        if any(c.kind == RECAPTCHA for c in challenges) and not any(
+                c.kind == RECAPTCHA and c.part == PUZZLE for c in challenges):
+            challenges.extend(self._loosePuzzle(document))
         address = pageAddress
         info = document.makeTextInfo(textInfos.POSITION_ALL)
         length = getattr(info, '_endOffset', None)
@@ -391,6 +431,7 @@ def controls(page):
     found = []
     puzzles = [c for c in page.challenges if c.part == PUZZLE]
     for challenge in puzzles or page.challenges:
+        found.extend(challenge.controls)
         if challenge.item is None:
             continue
         for role in ('menuItem', 'checkBox', 'edit', 'button', 'link'):
@@ -409,6 +450,10 @@ def controls(page):
 
 def focusInside(page, focus):
     """Whether the focus is on an element inside an open puzzle, not on the page itself."""
+    import controlTypes
+    if any(c.part == PUZZLE and c.item is None for c in page.challenges):
+        # No frame to compare with: anything but the page itself will do.
+        return focus.role != controlTypes.Role.DOCUMENT
     try:
         info = page.document.makeTextInfo(focus)
     except Exception:
@@ -417,7 +462,7 @@ def focusInside(page, focus):
                and info.compareEndPoints(c.item.textInfo, 'endToEnd') <= 0
                and info.compareEndPoints(c.item.textInfo, 'startToStart')
                - info.compareEndPoints(c.item.textInfo, 'endToEnd') > 0
-               for c in page.challenges if c.part == PUZZLE)
+               for c in page.challenges if c.part == PUZZLE and c.item is not None)
 
 
 def isOnePicture(challenge, found):
