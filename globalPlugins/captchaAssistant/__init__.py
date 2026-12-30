@@ -415,8 +415,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if page is None:
             ui.message(_('Go to a web page in Chrome, Edge or Firefox first.'))
             return
-        self._record('Challenge command; found: %s' % (', '.join(
-            '%s %s %s' % (c.kind, c.part, c.state) for c in page.challenges) or 'none'))
+        self._record('Challenge command; found: %s; frames on the page: %d' % (', '.join(
+            '%s %s %s' % (c.kind, c.part, c.state) for c in page.challenges) or 'none', self._scanner.frames))
         if not page.challenges:
             ui.message(_('No known verification challenge was found on this page.'))
             return

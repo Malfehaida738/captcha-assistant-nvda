@@ -187,10 +187,12 @@ def _address(obj):
         return ''
 
 
-def _frameAddress(obj):
+def _frameAddress(obj, pageAddress=''):
+    """The address of the page inside a frame. A browser can give the address of the
+    outer page for a frame from the same site; that says nothing about the frame."""
     for candidate in (obj, getattr(obj, 'firstChild', None)):
         address = _address(candidate) if candidate else ''
-        if address:
+        if address and address != pageAddress:
             return address
     return ''
 
@@ -259,20 +261,21 @@ class Scanner:
         self._document = None
         self._frames = {}  # identifier: (kind, part) or None
         self._tries = {}
+        self.frames = 0  # frames on the last page, for the report
 
     def reset(self):
         self._document = None
         self._frames = {}
         self._tries = {}
 
-    def _kindOf(self, item):
+    def _kindOf(self, item, pageAddress=''):
         identity = _identity(item)
         if identity in self._frames:
             return self._frames[identity]
         obj = item.obj
         if obj is None:
             return None
-        address = _frameAddress(obj)
+        address = _frameAddress(obj, pageAddress)
         found = classifyFrame(address, getattr(obj, 'name', '') or '')
         if found is None and not address.startswith('http'):
             # A new frame has no address for a moment: look again, but not forever.
@@ -289,16 +292,21 @@ class Scanner:
             self.reset()
             self._document = document
         challenges = []
+        pageAddress = _address(document.rootNVDAObject)
+        self.frames = 0
         for item in _items(document, 'frame', limit=_MAX_FRAMES):
-            found = self._kindOf(item)
+            self.frames += 1
+            found = self._kindOf(item, pageAddress)
             if found is None:
                 continue
             kind, part = found
             checkBox = _checkBox(document, item)
+            if kind == RECAPTCHA and part == WIDGET and checkBox is None:
+                continue  # the badge of the invisible version, or still loading
             state = ACTION if part == PUZZLE else stateOf(
                 item.textInfo.text, None if checkBox is None else checkBox.checked)
             challenges.append(Challenge(kind, part, (kind, part, _identity(item)), item, state, checkBox))
-        address = _address(document.rootNVDAObject)
+        address = pageAddress
         info = document.makeTextInfo(textInfos.POSITION_ALL)
         length = getattr(info, '_endOffset', None)
         if length is not None and length <= _MAX_PAGE_LENGTH:

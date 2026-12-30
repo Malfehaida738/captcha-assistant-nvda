@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4
+
+- reCAPTCHA is also recognized when the browser does not give the address of its frame, as on pages of Google itself.
+
 ## 0.7.3
 
 - The options of an hCaptcha challenge say when it seems to be one picture that may need a mouse.
