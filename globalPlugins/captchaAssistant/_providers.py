@@ -378,7 +378,14 @@ def transcribe(provider, key, png, model, baseUrl='', onFallback=None):
     return cleanTranscript(_run(provider, key, model, baseUrl, png, onFallback=onFallback))
 
 
-def describe(provider, key, png, model, baseUrl='', language='en', onFallback=None):
+_WINDOW_PROMPT = (' This is a screenshot of a whole program window. If a picture, a document or a '
+                  'conversation is open in it, describe that and read its text completely, from top to '
+                  'bottom. Do not list the buttons and menus of the program around it.')
+
+
+def describe(provider, key, png, model, baseUrl='', language='en', onFallback=None, wholeWindow=False):
     """Describe a picture in the given language (a code such as ar or pt_BR)."""
     prompt = _DESCRIBE_PROMPT.format(language=language.replace('_', '-'))
+    if wholeWindow:
+        prompt += _WINDOW_PROMPT
     return _run(provider, key, model, baseUrl, png, prompt, onFallback)

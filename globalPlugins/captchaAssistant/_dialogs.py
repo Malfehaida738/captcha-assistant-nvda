@@ -102,9 +102,10 @@ def showKeyDialog(provider, slot, parent=None, modal=False, onSaved=None):
         wx.CallAfter(field.SetFocus)
 
 
-def showConsentDialog(service, onYes, onNo):
+def showConsentDialog(service, onYes, onNo, wholeWindow=False):
     """Ask before any image leaves the computer. The default button is No.
-    service is the name shown to the user (with the host for a custom service)."""
+    service is the name shown to the user (with the host for a custom service).
+    wholeWindow: say clearly that the whole window is sent, not one element."""
     global _consentDialog
     import gui
     if _consentDialog is not None:
@@ -118,9 +119,16 @@ def showConsentDialog(service, onYes, onNo):
     dialog = wx.Dialog(gui.mainFrame, title=_('NVDA CAPTCHA Assistant'), style=wx.DEFAULT_DIALOG_STYLE)
     panel = wx.Panel(dialog)
     layout = wx.BoxSizer(wx.VERTICAL)
-    # Translators: Consent question. {service} is the name of the cloud service.
-    message = _('Send an image of the selected object to {service}? '
-                'It may contain personal information. Default is No.').format(service=service)
+    if wholeWindow:
+        # Translators: Consent question when the navigator is not on a picture.
+        message = _('The navigator is on a button or a text, not on a picture. '
+                    'Send an image of the whole window to {service}? '
+                    'Everything visible in the window is sent, including personal information. '
+                    'Default is No.').format(service=service)
+    else:
+        # Translators: Consent question. {service} is the name of the cloud service.
+        message = _('Send an image of the selected object to {service}? '
+                    'It may contain personal information. Default is No.').format(service=service)
     layout.Add(wx.StaticText(panel, label=message), 0, wx.ALL, 12)
     buttons = wx.StdDialogButtonSizer()
     yes = wx.Button(panel, wx.ID_YES, _('Yes, send'))

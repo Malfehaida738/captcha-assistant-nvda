@@ -379,6 +379,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         describe: True to describe the picture, False to read only its text."""
         setup = self._cloudSetup()
         setup['describe'] = describe
+        setup['wholeWindow'] = False
         if self._pendingSince is not None:
             # A second request would only cost more and drop the first answer.
             self._announceWaiting()
@@ -404,12 +405,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 obj, isPicture = _capture.findPicture(obj)
             except Exception as error:
                 self._record('Picture search failed', type(error).__name__)
-            if not isPicture and obj.location and 0 < obj.location[3] < _capture.MIN_PICTURE_HEIGHT:
-                self._record('Description not offered; a line of text, height %d' % obj.location[3])
-                ui.message(_('This is a line of text, not a picture. In a web page, press G to move to a picture, then try again.'))
-                return
             self._record('Element to describe: role %s, picture: %s' % (
                 getattr(getattr(obj, 'role', None), 'name', 'unknown'), isPicture))
+            if not isPicture and _capture.tooSmallForPicture(obj.location):
+                # A button, a label or a line of text: the picture is somewhere
+                # else in the window, so offer the window instead.
+                window = api.getForegroundObject()
+                if window and getattr(window, 'location', None):
+                    obj = window
+                    setup['wholeWindow'] = True
+                    self._record('Not a picture; offering the whole window')
         setup['obj'] = obj
         try:
             # Check the place and size now, so the user is never asked for
@@ -432,7 +437,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         # For a custom service the dialog also names the host the image goes to.
         label = _providers.describeEndpoint(setup['provider'], setup['baseUrl'])
         wx.CallAfter(_dialogs.showConsentDialog, label,
-                     lambda: self._consentAccepted(setup), self._consentDeclined)
+                     lambda: self._consentAccepted(setup), self._consentDeclined, setup['wholeWindow'])
 
     def _reportScreenCurtain(self):
         self._record('Cloud request stopped; Screen Curtain is on')
@@ -501,7 +506,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             try:
                 if describe:
                     text = _providers.describe(
-                        setup['provider'], key, png, setup['model'], setup['baseUrl'], language, onFallback)
+                        setup['provider'], key, png, setup['model'], setup['baseUrl'], language, onFallback,
+                        setup['wholeWindow'])
                 else:
                     text = _providers.transcribe(
                         setup['provider'], key, png, setup['model'], setup['baseUrl'], onFallback)

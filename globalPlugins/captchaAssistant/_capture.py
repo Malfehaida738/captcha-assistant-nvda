@@ -51,6 +51,11 @@ def findPicture(obj):
     return (best, True) if best is not None else (obj, False)
 
 
+def tooSmallForPicture(location):
+    x, y, width, height = location
+    return height < MIN_PICTURE_HEIGHT or max(width, height) < SMALL_SIDE
+
+
 class NotVisible(ValueError):
     """The object is scrolled out of its window, so a capture would show something else."""
 

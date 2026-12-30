@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4
+
+- When the navigator is on a button, a label or a line of text, the describe command offers to send the whole window, so that the picture and its text are found. The consent question says so clearly.
+
 ## 0.6.3
 
 - The second Gemini model is used after 15 seconds instead of 30, and then directly for the next 30 minutes.
