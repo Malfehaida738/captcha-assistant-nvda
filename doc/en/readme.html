@@ -10,11 +10,21 @@
 <li>NVDA+Control+Shift+T: copy the last recognized text.</li>
 <li>NVDA+Control+Shift+A: read only the text in the navigator object with the selected cloud service. The image is sent at once, without a confirmation. Use it for CAPTCHAs.</li>
 <li>NVDA+Control+Shift+D: describe an ordinary picture with the selected cloud service, after confirmation. The description is written in the language of NVDA, or in another language that you choose in the settings, and opens in a window that you read with the arrow keys; press Escape to close it.</li>
+<li>NVDA+Control+Shift+V: report the verification challenge on the web page and go to it. Pressed twice, show its options and help.</li>
 <li>NVDA+Control+Shift+G: enter the API key of the selected cloud service. Each service has its own key, stored encrypted with Windows DPAPI.</li>
 <li>NVDA+Control+Shift+K: test the saved key of the selected service with a text-only request. No image is sent.</li>
 <li>NVDA+Control+Shift+L: copy a diagnostic report to the clipboard. The command that saves it to a file has no default shortcut; you can assign one.</li>
 </ul>
 <p>All commands can be changed in the Input Gestures dialog, under the CAPTCHA Assistant category.</p>
+<h2>Verification challenges in web pages</h2>
+<p>In Chrome, Edge and Firefox the add-on recognizes Cloudflare Turnstile, the Cloudflare security page that appears before some sites, Google reCAPTCHA and hCaptcha. It tells you when one appears and what it needs.</p>
+<ul>
+<li>Checking the browser: Cloudflare often asks for nothing. Wait; the add-on tells you when the check succeeds, takes long or fails.</li>
+<li>Verification needed: press NVDA+Control+Shift+V. The focus moves to the check box in focus mode. Press Space yourself. Press NVDA+Space to return to browse mode.</li>
+<li>A challenge opened: press NVDA+Control+Shift+V for a list of its elements. Other kinds of check, such as audio, come first. You can also have the picture described by the cloud service, after you confirm.</li>
+<li>The check keeps coming back: press NVDA+Control+Shift+V twice and choose the help.</li>
+</ul>
+<p>Detection runs on your computer and sends nothing. The add-on does not click, answer or transcribe challenges for you, and the protection service makes the final decision. You can turn off the announcements in the settings; the command keeps working.</p>
 <h2>Settings</h2>
 <p>Open the NVDA menu, Preferences, Settings, then CAPTCHA Assistant. You can choose the cloud service and its model name, set the service address (OpenAI-compatible service only), choose the language of picture descriptions, choose whether the result is spoken and spelled character by character, choose whether it is copied to the clipboard or typed in the answer field, set the API key of the selected service, and delete it.</p>
 <h2>Cloud services</h2>
@@ -24,6 +34,10 @@
 <p>The cloud command cannot capture an image while NVDA's Screen Curtain is on. The add-on tells you and sends nothing. Local recognition can work with Screen Curtain in newer NVDA versions on supported systems.</p>
 <h2>Privacy</h2>
 <p>The text command captures the object under the NVDA navigator and sends it at once, so make sure that the navigator is on the image and not on private content. The describe command sends nothing until you answer Yes in a dialog. The dialog names the service that will receive the image, and for an OpenAI-compatible service it also names the server. The add-on does nothing on secure screens such as the Windows sign-in screen. Some sites' terms may restrict automated solving of CAPTCHAs, so use the cloud commands responsibly. The diagnostic report contains no images, page text, keys or passwords, and shows only the host name of an OpenAI-compatible service.</p>
+<h2>Changes in 0.7.0</h2>
+<ul>
+<li>New: help with Cloudflare, reCAPTCHA and hCaptcha challenges in web pages, with the command NVDA+Control+Shift+V and a check box in the settings. See the section about verification challenges.</li>
+</ul>
 <h2>Changes in 0.6.10</h2>
 <ul>
 <li>Better descriptions of numbered tiles and of pictures with a missing piece: every tile is listed with its number, and the place of the gap and the separate pieces are described.</li>

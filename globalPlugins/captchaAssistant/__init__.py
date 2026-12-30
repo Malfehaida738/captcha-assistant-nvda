@@ -20,11 +20,12 @@ import globalPluginHandler
 import ui
 import wx
 from logHandler import log
-from scriptHandler import script
+from scriptHandler import getLastScriptRepeatCount, script
 
 addonHandler.initTranslation()
 
-from . import _arithmetic, _capture, _dialogs, _keystore, _ocr, _providers, _settings, _typing  # noqa: E402
+from . import _arithmetic, _capture, _challenges, _dialogs, _keystore, _ocr  # noqa: E402
+from . import _providers, _settings, _typing  # noqa: E402
 
 
 def _errorMessage(kind, service):
@@ -105,6 +106,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         _settings.register()
         _settings.addPanel()
         self._record('Add-on loaded')
+        self._watchTimer = None
+        self._goTimer = None
+        self._scanner = _challenges.Scanner()
+        self._tracker = _challenges.Tracker()
+        self._slowestScan = 0.0
+        self._watchError = None
+        self._scheduleWatch(self._WATCH_MS)
         try:
             slot = _providers.keySlot(_providers.COMPATIBLE, _settings.get('baseUrl'))
             if _keystore.adoptUnboundKey(_providers.COMPATIBLE, slot):
@@ -126,6 +134,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 pass
             self._captureTimer = None
         self._stopTyping()
+        for timer in (self._watchTimer, self._goTimer):
+            if timer is not None:
+                try:
+                    timer.Stop()
+                except Exception:
+                    pass
+        self._watchTimer = self._goTimer = None
         self._requestEnded()
         _settings.removePanel()
         _dialogs.closeAll()
@@ -158,6 +173,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             'Cloud service: ' + _providers.describeEndpoint(_settings.provider(), _settings.get('baseUrl')),
             'Model: ' + _settings.modelFor(_settings.provider()),
             'Cloud upload: OPTIONAL, only on command; descriptions ask first',
+            'Automatic challenge detection: %s; slowest look: %d ms' % (
+                'on' if _settings.get('detectChallenges') else 'off', self._slowestScan * 1000),
             '',
         ]
         for event in self.events:
@@ -266,6 +283,231 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             ui.browseableMessage(text, _('Image description'), closeButton=True, copyButton=True)
         except Exception as error:
             self._record('Description window failed', type(error).__name__)
+            ui.message(text)
+
+    # ---- verification challenges in web pages -------------------------
+
+    _WATCH_MS = 1500
+    _WATCH_MAX_MS = 10000
+
+    def _scheduleWatch(self, delay):
+        self._watchTimer = wx.CallLater(int(delay), self._watch)
+
+    def _lookAtPage(self):
+        """The challenges on the web page in focus, or None outside a web page."""
+        document = _challenges.browserDocument(api.getFocusObject())
+        return None if document is None else self._scanner.scan(document)
+
+    def _watch(self):
+        """Look for challenges now and then. All of it is local."""
+        self._watchTimer = None
+        if self._terminated:
+            return
+        delay = self._WATCH_MS
+        if _settings.get('detectChallenges'):
+            started = time.perf_counter()
+            try:
+                page = self._lookAtPage()
+                if page is not None:
+                    for event in self._tracker.update(page, time.monotonic()):
+                        self._announceChallenge(*event)
+                self._watchError = None
+            except Exception as error:
+                # For example, the page closed while it was read.
+                self._scanner.reset()
+                if self._watchError != type(error).__name__:
+                    self._watchError = type(error).__name__
+                    self._record('Challenge detection stopped for this look', self._watchError)
+            spent = time.perf_counter() - started
+            self._slowestScan = max(self._slowestScan, spent)
+            # On a slow page look less often: at most about 5% of the time.
+            delay = min(self._WATCH_MAX_MS, max(delay, spent * 20000))
+        self._scheduleWatch(delay)
+
+    @staticmethod
+    def _challengeName(kind):
+        return {
+            _challenges.CLOUDFLARE: 'Cloudflare Turnstile',
+            # Translators: The full page that Cloudflare shows before a web site opens.
+            _challenges.MANAGED: _('Cloudflare security page'),
+            _challenges.BLOCKED: 'Cloudflare',
+            _challenges.RECAPTCHA: 'Google reCAPTCHA',
+            _challenges.HCAPTCHA: 'hCaptcha',
+        }[kind]
+
+    def _challengeStatus(self, kind, part, state):
+        """What the user should know about a challenge now."""
+        if kind == _challenges.BLOCKED:
+            # Translators: Cloudflare refused the visit, so there is no check to complete.
+            return _('Cloudflare blocked this visit. There is no check to complete. '
+                     'Contact the site and give it the Ray ID shown on the page.')
+        if part == _challenges.PUZZLE:
+            # Translators: A picture, audio or text challenge is open. {name} is the verification service.
+            text = _('{name} opened a challenge.')
+        else:
+            text = {
+                # Translators: States of a verification challenge. {name} is the verification service.
+                _challenges.ACTION: _('{name}: verification needed.'),
+                _challenges.WORKING: _('{name} is checking the browser. Nothing to do now, please wait.'),
+                _challenges.SUCCESS: _('{name}: verification succeeded.'),
+                _challenges.FAILED: _('{name}: verification failed.'),
+                _challenges.EXPIRED: _('{name}: the verification expired. Do it again.'),
+            }.get(state) or _('{name} found. Its state is unknown.')
+        return text.format(name=self._challengeName(kind))
+
+    def _announceChallenge(self, event, kind, part, state):
+        self._record('Challenge %s: %s, %s, %s' % (event, kind, part, state))
+        name = self._challengeName(kind)
+        shortcut = _shortcut('challenge')
+        if event == 'passed':
+            # Translators: The Cloudflare page is gone and the site opened.
+            message = _('The Cloudflare check is over and the page opened.')
+        elif event == 'slow':
+            message = _('{name} is still checking.').format(name=name)
+        elif event == 'stuck':
+            # Translators: {name} is the verification service, {shortcut} is the challenge command.
+            message = _('{name} has been checking for a minute and may be stuck. '
+                        'Press {shortcut} twice for help.').format(name=name, shortcut=shortcut)
+        elif event == 'repeat':
+            message = _('{name} keeps coming back. Repeating it may not help. '
+                        'Press {shortcut} twice for help.').format(name=name, shortcut=shortcut)
+        else:
+            if event == 'found' and state == _challenges.SUCCESS:
+                return  # already done: nothing to say
+            message = self._challengeStatus(kind, part, state)
+            if part == _challenges.PUZZLE:
+                # Translators: Added after the announcement of an open challenge.
+                message += ' ' + _('Press {shortcut} for its options.').format(shortcut=shortcut)
+            elif kind != _challenges.BLOCKED and state in (_challenges.ACTION, _challenges.UNKNOWN):
+                # Translators: Added after the announcement of a challenge that needs the user.
+                message += ' ' + _('Press {shortcut} to go to it.').format(shortcut=shortcut)
+        self._sayNext(message)
+
+    @staticmethod
+    def _sayNext(message):
+        """Speak after the current sentence, so the reading of the page does not hide it."""
+        try:
+            from speech.priorities import Spri
+            ui.message(message, speechPriority=Spri.NEXT)
+        except (ImportError, TypeError):
+            ui.message(message)
+
+    @script(
+        # Translators: Description of the command for verification challenges in web pages.
+        description=_('Report the verification challenge on the web page (Cloudflare, reCAPTCHA, hCaptcha) '
+                      'and go to it. Pressed twice, show its options and help'),
+        gesture='kb:NVDA+control+shift+v',
+    )
+    def script_challenge(self, gesture):
+        try:
+            page = self._lookAtPage()
+        except Exception as error:
+            self._scanner.reset()
+            self._record('Challenge look failed', type(error).__name__)
+            ui.message(_('Could not read this page. Wait until it has loaded and try again.'))
+            return
+        if page is None:
+            ui.message(_('Go to a web page in Chrome, Edge or Firefox first.'))
+            return
+        self._record('Challenge command; found: %s' % (', '.join(
+            '%s %s %s' % (c.kind, c.part, c.state) for c in page.challenges) or 'none'))
+        if not page.challenges:
+            ui.message(_('No known verification challenge was found on this page.'))
+            return
+        # An open puzzle comes first, then a check that needs the user.
+        order = (_challenges.ACTION, _challenges.EXPIRED, _challenges.FAILED)
+        challenge = min(page.challenges, key=lambda c: (
+            c.part != _challenges.PUZZLE, order.index(c.state) if c.state in order else len(order)))
+        status = self._challengeStatus(challenge.kind, challenge.part, challenge.state)
+        if challenge.part == _challenges.PUZZLE or getLastScriptRepeatCount() > 0:
+            self._showChallengeOptions(page, challenge, status)
+            return
+        ui.message(status)
+        if challenge.checkBox is not None and challenge.state in order:
+            self._goToControl(page, challenge.checkBox)
+
+    def _goToControl(self, page, control):
+        try:
+            focused = _challenges.moveTo(page, control)
+        except Exception as error:
+            self._record('Moving to the challenge failed', type(error).__name__)
+            ui.message(_('Could not go to this element. The page may have changed. Try again.'))
+            return
+        self._record('Moved to a challenge element: %s, focus: %s' % (control.role, focused))
+        if focused and control.role == 'checkBox':
+            # Translators: Spoken after the focus moved to the check box of a challenge.
+            ui.message(_('Press Space to start the check.'))
+
+    def _showChallengeOptions(self, page, challenge, status):
+        roles = {
+            # Translators: Kinds of elements in the list of challenge options.
+            'checkBox': _('check box'),
+            'edit': _('edit field'),
+            'button': _('button'),
+            'link': _('link'),
+        }
+        labels, actions = [], []
+        try:
+            found = _challenges.controls(page)
+        except Exception as error:
+            self._record('Reading the challenge elements failed', type(error).__name__)
+            found = []
+        for control in found:
+            # Translators: An element in the list of challenge options.
+            label = _('{label}, {role}').format(label=control.label, role=roles[control.role])
+            if control.alternative:
+                # Translators: Marks a button that leads to another kind of check, such as audio.
+                label = _('Other kind of check: {label}').format(label=label)
+            labels.append(label)
+            actions.append(lambda control=control: self._goToControl(page, control))
+        if challenge.part == _challenges.PUZZLE and challenge.item is not None:
+            # Translators: Option that describes the picture of the challenge with the cloud service.
+            labels.append(_('Describe the picture of this challenge'))
+            actions.append(lambda: self._offerCloud(describe=True, target=challenge.item.obj))
+        # Translators: Option that opens advice about verification challenges.
+        labels.append(_('Help when the check fails or keeps coming back'))
+        actions.append(self._showChallengeHelp)
+        self._record('Challenge options shown: %d, other kinds of check: %d' % (
+            len(labels), sum(control.alternative for control in found)))
+        window = _capture.foregroundWindow()
+        wx.CallAfter(_dialogs.showChallengeDialog, status, labels,
+                     lambda index: self._runWhenBack(actions[index], window))
+
+    def _runWhenBack(self, action, window, attempt=1):
+        """Run an option when the browser is in front again."""
+        self._goTimer = None
+        if self._terminated:
+            return
+        if _capture.foregroundWindow() != window or attempt == 1:
+            if attempt >= 6:
+                ui.message(_('The web page is not in front. Go back to it and try again.'))
+                return
+            self._goTimer = wx.CallLater(300, self._runWhenBack, action, window, attempt + 1)
+            return
+        action()
+
+    def _showChallengeHelp(self):
+        text = '\n\n'.join((
+            # Translators: Advice about verification challenges, shown in a window.
+            _('The protection service decides whether the check is accepted. The add-on cannot change that decision, '
+              'but these steps solve most problems.'),
+            _('1. Cloudflare often checks the browser without asking for anything. Wait half a minute before you reload the page.'),
+            _('2. Check the date, time and time zone of Windows, and update the browser.'),
+            _('3. Turn off ad blockers and other browser extensions for this site, then reload the page. '
+              'A private window is a quick way to test this.'),
+            _('4. Turn off the VPN or proxy, or try another network, such as the hotspot of your phone.'),
+            _('5. Allow JavaScript and cookies for this site, or try another browser.'),
+            _('6. In reCAPTCHA, choose the audio challenge. You hear a few words or digits and type them.'),
+            _('7. In hCaptcha, look for the accessibility challenge in the options of the widget. Some sites do not enable it. '
+              'You can also register for the accessibility cookie at www.hcaptcha.com/accessibility.'),
+            _('8. If nothing helps, write to the site. Say that you use a screen reader, and give the Ray ID '
+              'or the error code shown on the page.'),
+        ))
+        try:
+            # Translators: Title of the window with advice about verification challenges.
+            ui.browseableMessage(text, _('Help with verification challenges'), closeButton=True)
+        except Exception as error:
+            self._record('Help window failed', type(error).__name__)
             ui.message(text)
 
     # ---- local OCR ---------------------------------------------------
@@ -445,10 +687,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def script_describeImage(self, gesture):
         self._offerCloud(describe=True)
 
-    def _offerCloud(self, describe):
+    def _offerCloud(self, describe, target=None):
         """Check everything that can be checked, then send
         the image (text) or ask for consent first (description).
-        describe: True to describe the picture, False to read only its text."""
+        describe: True to describe the picture, False to read only its text.
+        target: an object to use instead of the navigator object."""
         self._stopTyping()  # an older answer must not be typed for a new image
         setup = self._cloudSetup()
         setup['describe'] = describe
@@ -468,11 +711,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if _capture.screenCurtainActive():
             self._reportScreenCurtain()
             return
-        obj = api.getNavigatorObject()
+        obj = target or api.getNavigatorObject()
         if not obj or not getattr(obj, 'location', None):
             ui.message(_('Navigator object has no screen location.'))
             return
-        if describe:
+        if describe and target is None:
             isPicture = False
             try:
                 obj, isPicture = _capture.findPicture(obj)

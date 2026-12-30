@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- New: help with human verification challenges in Chrome, Edge and Firefox: Cloudflare Turnstile, the Cloudflare security page, Google reCAPTCHA and hCaptcha. The add-on says when a challenge appears, whether it needs you or only needs time, and whether it succeeded, failed, expired or keeps coming back.
+- New command NVDA+Control+Shift+V: report the challenge and go to its check box. Press it twice for a list of its elements, other kinds of check such as audio, and help.
+- New setting, on by default: tell me about verification challenges in web pages.
+- Detection is local: no image, address or page text is sent. You complete the check yourself; the add-on does not click, answer or transcribe anything for you.
+- The diagnostic report names the kind and state of a challenge, never the site.
+
 ## 0.6.10
 
 - Better descriptions of numbered tiles and of pictures with a missing piece: every tile is listed with its number, and the place of the gap and the separate pieces are described.

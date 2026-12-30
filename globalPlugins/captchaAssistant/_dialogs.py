@@ -14,6 +14,7 @@ addonHandler.initTranslation()
 
 _keyDialog = None
 _consentDialog = None
+_challengeDialog = None
 
 
 def _show(dialog):
@@ -168,9 +169,65 @@ def showConsentDialog(service, onYes, onNo, wholeWindow=False):
     wx.CallAfter(no.SetFocus)
 
 
+def showChallengeDialog(status, labels, onChosen):
+    """List what the user can do with a verification challenge.
+    onChosen gets the index of the chosen line after the dialog is hidden."""
+    global _challengeDialog
+    import gui
+    if _challengeDialog is not None:
+        try:
+            _challengeDialog.Destroy()
+        except RuntimeError:
+            pass
+        _challengeDialog = None
+    # Translators: Title of the dialog with the options of a verification challenge.
+    dialog = wx.Dialog(gui.mainFrame, title=_('Verification challenge'),
+                       style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+    layout = wx.BoxSizer(wx.VERTICAL)
+    layout.Add(wx.StaticText(dialog, label=status), 0, wx.ALL, 12)
+    # Translators: Label of the list in the dialog of a verification challenge.
+    layout.Add(wx.StaticText(dialog, label=_('&Options:')), 0, wx.LEFT | wx.RIGHT, 12)
+    options = wx.ListBox(dialog, choices=labels, style=wx.LB_SINGLE)
+    options.SetSelection(0)
+    layout.Add(options, 1, wx.EXPAND | wx.ALL, 12)
+    buttons = wx.StdDialogButtonSizer()
+    # Translators: Button that runs the selected option.
+    choose = wx.Button(dialog, wx.ID_OK, _('&Go'))
+    cancel = wx.Button(dialog, wx.ID_CANCEL, _('Cancel'))
+    buttons.AddButton(choose)
+    buttons.AddButton(cancel)
+    buttons.Realize()
+    layout.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 12)
+    dialog.SetSizerAndFit(layout)
+    dialog.SetMinSize((480, 300))
+    dialog.SetEscapeId(wx.ID_CANCEL)
+    choose.SetDefault()
+
+    def close(event=None):
+        global _challengeDialog
+        if _challengeDialog is dialog:
+            _challengeDialog = None
+        dialog.Hide()
+        dialog.Destroy()
+
+    def chosen(event):
+        index = options.GetSelection()
+        close()
+        if index >= 0:
+            onChosen(index)
+
+    choose.Bind(wx.EVT_BUTTON, chosen)
+    options.Bind(wx.EVT_LISTBOX_DCLICK, chosen)
+    cancel.Bind(wx.EVT_BUTTON, close)
+    dialog.Bind(wx.EVT_CLOSE, close)
+    _challengeDialog = dialog
+    _show(dialog)
+    wx.CallAfter(options.SetFocus)
+
+
 def closeAll():
-    global _keyDialog, _consentDialog
-    for dialog in (_keyDialog, _consentDialog):
+    global _keyDialog, _consentDialog, _challengeDialog
+    for dialog in (_keyDialog, _consentDialog, _challengeDialog):
         if dialog is not None:
             try:
                 dialog.Destroy()
@@ -178,3 +235,4 @@ def closeAll():
                 pass
     _keyDialog = None
     _consentDialog = None
+    _challengeDialog = None

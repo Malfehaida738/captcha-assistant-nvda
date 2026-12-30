@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: captchaAssistant 0.6.10\n"
+"Project-Id-Version: captchaAssistant 0.7.0\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -328,3 +328,179 @@ msgstr "ا&كتب الجواب عندما أدخل خانة كتابة فارغ�
 
 msgid "This is the same image as last time."
 msgstr "هذه هي صورة المرة السابقة نفسها."
+
+msgid "Cloudflare security page"
+msgstr "صفحة حماية Cloudflare"
+
+msgid ""
+"Cloudflare blocked this visit. There is no check to complete. Contact the "
+"site and give it the Ray ID shown on the page."
+msgstr ""
+"حظرت Cloudflare هذه الزيارة، ولا يوجد تحقق لإتمامه. تواصل مع الموقع وأعطه "
+"رقم Ray ID الظاهر في الصفحة."
+
+msgid "{name} opened a challenge."
+msgstr "فتح {name} تحدياً."
+
+msgid "{name}: verification needed."
+msgstr "{name}: التحقق مطلوب."
+
+msgid "{name} is checking the browser. Nothing to do now, please wait."
+msgstr "{name}: يجري فحص المتصفح. لا يلزمك شيء الآن، انتظر من فضلك."
+
+msgid "{name}: verification succeeded."
+msgstr "{name}: نجح التحقق."
+
+msgid "{name}: verification failed."
+msgstr "{name}: فشل التحقق."
+
+msgid "{name}: the verification expired. Do it again."
+msgstr "{name}: انتهت صلاحية التحقق. أعده مرة أخرى."
+
+msgid "{name} found. Its state is unknown."
+msgstr "وُجد {name}، وحالته غير معروفة."
+
+msgid "The Cloudflare check is over and the page opened."
+msgstr "انتهى فحص Cloudflare وفُتحت الصفحة."
+
+msgid "{name} is still checking."
+msgstr "{name}: ما زال الفحص مستمراً."
+
+msgid ""
+"{name} has been checking for a minute and may be stuck. Press {shortcut} "
+"twice for help."
+msgstr ""
+"{name}: مضت دقيقة على الفحص وربما توقف. اضغط {shortcut} مرتين للمساعدة."
+
+msgid ""
+"{name} keeps coming back. Repeating it may not help. Press {shortcut} twice "
+"for help."
+msgstr ""
+"{name}: التحقق يتكرر، وقد لا تفيد إعادته. اضغط {shortcut} مرتين للمساعدة."
+
+msgid "Press {shortcut} for its options."
+msgstr "اضغط {shortcut} لعرض خياراته."
+
+msgid "Press {shortcut} to go to it."
+msgstr "اضغط {shortcut} للانتقال إليه."
+
+msgid ""
+"Report the verification challenge on the web page (Cloudflare, reCAPTCHA, "
+"hCaptcha) and go to it. Pressed twice, show its options and help"
+msgstr ""
+"الإبلاغ عن تحدي التحقق في صفحة الويب (Cloudflare وreCAPTCHA وhCaptcha) "
+"والانتقال إليه. وعند الضغط مرتين تُعرض خياراته والمساعدة"
+
+msgid "Could not read this page. Wait until it has loaded and try again."
+msgstr "تعذّرت قراءة هذه الصفحة. انتظر حتى يكتمل تحميلها ثم أعد المحاولة."
+
+msgid "Go to a web page in Chrome, Edge or Firefox first."
+msgstr "انتقل أولاً إلى صفحة ويب في Chrome أو Edge أو Firefox."
+
+msgid "No known verification challenge was found on this page."
+msgstr "لم يُعثر على تحدي تحقق معروف في هذه الصفحة."
+
+msgid "Could not go to this element. The page may have changed. Try again."
+msgstr "تعذّر الانتقال إلى هذا العنصر. ربما تغيّرت الصفحة. أعد المحاولة."
+
+msgid "Press Space to start the check."
+msgstr "اضغط مفتاح المسافة لبدء التحقق."
+
+msgid "check box"
+msgstr "مربع اختيار"
+
+msgid "edit field"
+msgstr "خانة كتابة"
+
+msgid "button"
+msgstr "زر"
+
+msgid "link"
+msgstr "رابط"
+
+msgid "{label}, {role}"
+msgstr "{label}، {role}"
+
+msgid "Other kind of check: {label}"
+msgstr "نوع تحقق بديل: {label}"
+
+msgid "Describe the picture of this challenge"
+msgstr "وصف صورة هذا التحدي"
+
+msgid "Help when the check fails or keeps coming back"
+msgstr "المساعدة عند فشل التحقق أو تكراره"
+
+msgid "The web page is not in front. Go back to it and try again."
+msgstr "صفحة الويب ليست في الواجهة. ارجع إليها ثم أعد المحاولة."
+
+msgid ""
+"The protection service decides whether the check is accepted. The add-on "
+"cannot change that decision, but these steps solve most problems."
+msgstr ""
+"خدمة الحماية هي التي تقرر قبول التحقق، ولا تستطيع الإضافة تغيير قرارها، لكن "
+"هذه الخطوات تحل أغلب المشكلات."
+
+msgid ""
+"1. Cloudflare often checks the browser without asking for anything. Wait "
+"half a minute before you reload the page."
+msgstr ""
+"1. كثيراً ما تفحص Cloudflare المتصفح دون أن تطلب شيئاً. انتظر نصف دقيقة قبل "
+"إعادة تحميل الصفحة."
+
+msgid ""
+"2. Check the date, time and time zone of Windows, and update the browser."
+msgstr ""
+"2. تأكد من صحة التاريخ والوقت والمنطقة الزمنية في ويندوز، وحدّث المتصفح."
+
+msgid ""
+"3. Turn off ad blockers and other browser extensions for this site, then "
+"reload the page. A private window is a quick way to test this."
+msgstr ""
+"3. أوقف مانع الإعلانات وإضافات المتصفح الأخرى لهذا الموقع، ثم أعد تحميل "
+"الصفحة. والنافذة الخاصة طريقة سريعة لتجربة ذلك."
+
+msgid ""
+"4. Turn off the VPN or proxy, or try another network, such as the hotspot of"
+" your phone."
+msgstr "4. أوقف VPN أو الخادم الوكيل، أو جرّب شبكة أخرى مثل نقطة اتصال هاتفك."
+
+msgid "5. Allow JavaScript and cookies for this site, or try another browser."
+msgstr ""
+"5. اسمح بجافاسكربت وملفات تعريف الارتباط لهذا الموقع، أو جرّب متصفحاً آخر."
+
+msgid ""
+"6. In reCAPTCHA, choose the audio challenge. You hear a few words or digits "
+"and type them."
+msgstr ""
+"6. في reCAPTCHA اختر التحدي الصوتي. تسمع بضع كلمات أو أرقام ثم تكتبها."
+
+msgid ""
+"7. In hCaptcha, look for the accessibility challenge in the options of the "
+"widget. Some sites do not enable it. You can also register for the "
+"accessibility cookie at www.hcaptcha.com/accessibility."
+msgstr ""
+"7. في hCaptcha ابحث عن تحدي إمكانية الوصول في خيارات الأداة، وبعض المواقع لا"
+" تفعّله. ويمكنك أيضاً التسجيل للحصول على ملف تعريف ارتباط إمكانية الوصول من "
+"www.hcaptcha.com/accessibility."
+
+msgid ""
+"8. If nothing helps, write to the site. Say that you use a screen reader, "
+"and give the Ray ID or the error code shown on the page."
+msgstr ""
+"8. إذا لم ينفع شيء، فراسل الموقع واذكر أنك تستخدم قارئ شاشة، وأعطه رقم Ray "
+"ID أو رمز الخطأ الظاهر في الصفحة."
+
+msgid "Help with verification challenges"
+msgstr "مساعدة في تحديات التحقق"
+
+msgid "Verification challenge"
+msgstr "تحدي التحقق"
+
+msgid "&Options:"
+msgstr "&الخيارات:"
+
+msgid "&Go"
+msgstr "ان&تقال"
+
+msgid "Tell me about &verification challenges in web pages"
+msgstr "نب&هني إلى تحديات التحقق في صفحات الويب"

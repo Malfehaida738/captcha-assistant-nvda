@@ -25,6 +25,7 @@ DEFAULTS = {
     'spellResult': True,
     'copyToClipboard': False,
     'typeResult': False,
+    'detectChallenges': True,
 }
 for _id in _providers.ORDER:
     DEFAULTS['model_' + _id] = ''  # empty means: use the provider's default model
@@ -36,6 +37,7 @@ _SPEC = {
     'spellResult': 'boolean(default=True)',
     'copyToClipboard': 'boolean(default=False)',
     'typeResult': 'boolean(default=False)',
+    'detectChallenges': 'boolean(default=True)',
     'model': 'string(default="")',  # 0.3.0 setting: the Gemini model
 }
 for _id in _providers.ORDER:
@@ -128,6 +130,9 @@ class CaptchaAssistantSettingsPanel(SettingsPanel):
         # Translators: Check box. When on, the answer of the cloud text command is typed in the edit field the user enters.
         self.typeCheck = helper.addItem(wx.CheckBox(self, label=_('&Type the answer when I enter an empty edit field')))
         self.typeCheck.SetValue(get('typeResult'))
+        # Translators: Check box. When on, the add-on says when a web page has a Cloudflare, reCAPTCHA or hCaptcha check.
+        self.detectCheck = helper.addItem(wx.CheckBox(self, label=_('Tell me about &verification challenges in web pages')))
+        self.detectCheck.SetValue(get('detectChallenges'))
         # Translators: Button that opens the dialog for entering the API key of the selected service.
         self.setKeyButton = helper.addItem(wx.Button(self, label=_('Set API &key of the selected service...')))
         # Translators: Button that deletes the saved API key of the selected service.
@@ -236,6 +241,7 @@ class CaptchaAssistantSettingsPanel(SettingsPanel):
         section['spellResult'] = self.spellCheck.GetValue()
         section['copyToClipboard'] = self.copyCheck.GetValue()
         section['typeResult'] = self.typeCheck.GetValue()
+        section['detectChallenges'] = self.detectCheck.GetValue()
 
 
 def addPanel():
